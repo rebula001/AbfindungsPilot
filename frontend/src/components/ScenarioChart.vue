@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 
 import type { ScenarioRow } from '../composables/useScenarioChartData';
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 
 const props = defineProps<{
   rows: ScenarioRow[];
@@ -17,11 +17,14 @@ const props = defineProps<{
   periodEnd?: Date;
 }>();
 
-const dateFormatter = new Intl.DateTimeFormat('de-DE', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric'
-});
+const dateFormatter = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value === 'zh' ? 'zh-CN' : 'de-DE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    })
+);
 
 const euroFormatter = new Intl.NumberFormat('de-DE', {
   style: 'currency',
@@ -77,12 +80,12 @@ const chartData = computed(() => {
   uniquePayDates.forEach((iso, idx) => payDateDash.set(iso, idx === 0 ? [] : [6, 4]));
 
   return {
-    labels: startDates.map((d) => dateFormatter.format(d)),
+    labels: startDates.map((d) => dateFormatter.value.format(d)),
     datasets: [
       ...[...groups.values()].map((g) => {
         const color = grossColors.get(g.gross) ?? 'rgb(100, 116, 139)';
         return {
-          label: `${euroFormatter.format(g.gross)} / ${t('chart.legend.auszahlungPrefix')} ${dateFormatter.format(g.payDate)}`,
+          label: `${euroFormatter.format(g.gross)} / ${t('chart.legend.auszahlungPrefix')} ${dateFormatter.value.format(g.payDate)}`,
           data: startDates.map((sd) => g.rows.find((r) => r.newJobStartDate.getTime() === sd.getTime())?.netto ?? null),
           borderColor: color,
           backgroundColor: color,
@@ -256,7 +259,7 @@ const barChartData = computed(() => {
     } else if (meta.row) {
       const r = meta.row;
       labels.push(
-        `${euroFormatter.format(r.monthlyGrossNewJob)} · ${t('chart.legend.auszahlungPrefix')} ${dateFormatter.format(r.severancePaymentDate)}`
+        `${euroFormatter.format(r.monthlyGrossNewJob)} · ${t('chart.legend.auszahlungPrefix')} ${dateFormatter.value.format(r.severancePaymentDate)}`
       );
       data.push(r.netto);
       const palette = BAR_PALETTE[scenarioIdx % BAR_PALETTE.length];
@@ -329,8 +332,8 @@ const barChartOptions = computed(() => ({
           const meta = barRows.value[ctx.dataIndex];
           const amount = euroFormatter.format(ctx.parsed.y);
           if (!meta || meta.isReference || !meta.row) return amount;
-          const start = dateFormatter.format(meta.row.newJobStartDate);
-          const pay = dateFormatter.format(meta.row.severancePaymentDate);
+          const start = dateFormatter.value.format(meta.row.newJobStartDate);
+          const pay = dateFormatter.value.format(meta.row.severancePaymentDate);
           return `${amount} | ${start} | ${t('chart.legend.auszahlungPrefix')} ${pay}`;
         },
         labelColor: (ctx: { dataIndex: number }) => {
@@ -446,8 +449,8 @@ const chartOptions = computed(() => ({
           const row = datasetRows.value[ctx.datasetIndex]?.[ctx.dataIndex];
           const amount = euroFormatter.format(ctx.parsed.y);
           if (!row) return ctx.dataset.label ?? amount;
-          const start = dateFormatter.format(row.newJobStartDate);
-          const pay = dateFormatter.format(row.severancePaymentDate);
+          const start = dateFormatter.value.format(row.newJobStartDate);
+          const pay = dateFormatter.value.format(row.severancePaymentDate);
           return `${amount} | ${start} | ${t('chart.legend.auszahlungPrefix')} ${pay}`;
         },
         labelColor: (ctx: { dataset: { borderColor?: string; borderDash?: number[] } }) => {

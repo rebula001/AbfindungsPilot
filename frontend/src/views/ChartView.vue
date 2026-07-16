@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import ScenarioChart from '../components/ScenarioChart.vue';
 import { useScenarioChartData } from '../composables/useScenarioChartData';
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 
 // EmptyStateOverlay wird auf Panel-Ebene in App.vue gerendert (gilt fuer Berechnung + Diagramm einheitlich) - hier bewusst nicht erneut.
 const { hasData, isSingleMode, scenarioRows, scenarioRowsSplit, liegenNettoJoint, liegenNettoSplit, payDateFolgejahr, periodEnd } =
@@ -18,11 +18,14 @@ const euroFmt = new Intl.NumberFormat('de-DE', {
   maximumFractionDigits: 0
 });
 
-const dateFmt = new Intl.DateTimeFormat('de-DE', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric'
-});
+const dateFmt = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value === 'zh' ? 'zh-CN' : 'de-DE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    })
+);
 
 const REFERENCE_COLOR = 'rgb(107, 114, 128)';
 
@@ -95,9 +98,9 @@ function buildBestPerMonth(rows: typeof scenarioRows.value, liegen: number | nul
   const type = perMonthVerdictType(bestPerMonth);
   const params = {
     veranlagungLabel,
-    start: dateFmt.format(bestRow.newJobStartDate),
+    start: dateFmt.value.format(bestRow.newJobStartDate),
     gross: euroFmt.format(bestRow.monthlyGrossNewJob),
-    payDate: dateFmt.format(bestRow.severancePaymentDate),
+    payDate: dateFmt.value.format(bestRow.severancePaymentDate),
     perMonth: euroFmt.format(Math.round(bestPerMonth)),
     months: bestMonths,
     delta: euroFmt.format(Math.round(bestDelta)),
@@ -123,14 +126,14 @@ const referenceIntro = computed(() => {
   if (isSingleMode.value) {
     return t('chart.summary.referenceIntroSingle', {
       value: euroFmt.format(Math.round(liegenNettoJoint.value)),
-      payDateFolgejahr: dateFmt.format(payDateFolgejahr.value)
+      payDateFolgejahr: dateFmt.value.format(payDateFolgejahr.value)
     });
   }
 
   return t('chart.summary.referenceIntro', {
     jointValue: euroFmt.format(Math.round(liegenNettoJoint.value)),
     splitValue: euroFmt.format(Math.round(liegenNettoSplit.value)),
-    payDateFolgejahr: dateFmt.format(payDateFolgejahr.value)
+    payDateFolgejahr: dateFmt.value.format(payDateFolgejahr.value)
   });
 });
 

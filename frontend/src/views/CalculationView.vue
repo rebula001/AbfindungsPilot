@@ -26,7 +26,7 @@ import {
   SOLI_MILDERUNGSZONE_RATE
 } from '../calculation/constants';
 
-const { t, tm } = useI18n();
+const { locale, t, tm } = useI18n();
 const taxParameterText = TAX_PARAMETER_I18N_PARAMS;
 const {
   newJobStartDate,
@@ -57,7 +57,10 @@ const euroFmt = new Intl.NumberFormat('de-DE', {
   minimumFractionDigits: 0,
   maximumFractionDigits: 0
 });
-const dateFmt = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const dateFmt = computed(
+  () => new Intl.DateTimeFormat(locale.value === 'zh' ? 'zh-CN' : 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+);
+const monthPickerFormat = computed(() => (locale.value === 'zh' ? 'yy-mm' : 'mm/yy'));
 
 function formatEuro(n: number): string {
   return euroFmt.format(Math.round(n));
@@ -85,7 +88,7 @@ const maxNewJobDate = computed(() => newJobStartOptionsRef.value[newJobStartOpti
 
 const monthlyGrossOptions = computed(() => monthlyGrossOptionsRef.value.map((v) => ({ value: v, label: euroFmt.format(v) })));
 
-const severanceOptions = computed(() => severanceDateOptionsRef.value.map((d) => ({ value: d.getTime(), label: dateFmt.format(d) })));
+const severanceOptions = computed(() => severanceDateOptionsRef.value.map((d) => ({ value: d.getTime(), label: dateFmt.value.format(d) })));
 const severanceIndex = computed<number>({
   get: () => severancePaymentDate.value.getTime(),
   set: (v: number) => {
@@ -1025,8 +1028,8 @@ const perMonthDetailText = computed<string | null>(() => {
     perMonth: euroFmt.format(Math.round(info.perMonth)),
     months: monthsWorked.value,
     delta: euroFmt.format(Math.round(summary.value.diffNetto)),
-    start: dateFmt.format(newJobStartDate.value),
-    end: periodEnd.value ? dateFmt.format(periodEnd.value) : '',
+    start: dateFmt.value.format(newJobStartDate.value),
+    end: periodEnd.value ? dateFmt.value.format(periodEnd.value) : '',
     verdict: t(`chart.summary.perMonthVerdict.${info.type}`)
   });
 });
@@ -1094,7 +1097,7 @@ const veranlagungLabel = computed(() => {
               v-model="newJobStartProxy"
               input-id="newJobStartDate"
               view="month"
-              date-format="mm/yy"
+              :date-format="monthPickerFormat"
               :min-date="minNewJobDate"
               :max-date="maxNewJobDate"
               :disabled="hasNewJobFixed"

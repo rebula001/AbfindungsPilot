@@ -8,7 +8,8 @@ import Aura from '@primeuix/themes/aura';
 import 'primeicons/primeicons.css';
 import './style.css';
 import App from './App.vue';
-import { i18n } from './i18n';
+import { i18n, type Language } from './i18n';
+import { getPrimeVueLocale } from './i18n/primevue';
 
 const appTheme = definePreset(Aura, {
   semantic: {
@@ -62,9 +63,12 @@ const appTheme = definePreset(Aura, {
   }
 });
 
+const initialLanguage: Language = i18n.global.locale.value === 'zh' ? 'zh' : 'de';
+
 createApp(App)
   .use(i18n)
   .use(PrimeVue, {
+    locale: getPrimeVueLocale(initialLanguage),
     theme: {
       preset: appTheme,
       options: {

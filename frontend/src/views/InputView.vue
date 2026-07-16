@@ -28,12 +28,13 @@ import { useToast } from 'primevue/usetoast';
 import { useUserInput, type UserInputSnapshot } from '../composables/useUserInput';
 import { CURRENT_TAX_PARAMETERS, TAX_PARAMETER_I18N_PARAMS } from '../tax-parameters';
 
-const { t, tm } = useI18n();
+const { locale, t, tm } = useI18n();
 const taxParameterText = TAX_PARAMETER_I18N_PARAMS;
 const taxParameter = CURRENT_TAX_PARAMETERS;
 const baseHealthInsuranceRatePercent = taxParameter.socialInsurance.kvGeneralRate * 100;
 const defaultAdditionalKvRatePercent = taxParameter.socialInsurance.defaultAdditionalKvRate * 100;
 const defaultChildBenefitMonthlyPerChild = taxParameter.children.kindergeldMonthlyPerChild;
+const datePickerFormat = computed(() => (locale.value === 'zh' ? 'yy-mm-dd' : 'dd.mm.yy'));
 
 const emit = defineEmits<{ saved: [] }>();
 
@@ -1559,7 +1560,7 @@ function handleReset() {
                   v-model="newJobStartDate"
                   input-id="newJobStartDate"
                   :min-date="newJobStartMinDate"
-                  date-format="dd.mm.yy"
+                  :date-format="datePickerFormat"
                   size="small"
                   show-icon
                   fluid
@@ -1627,7 +1628,7 @@ function handleReset() {
                     {{ t('form.unemploymentDate') }}
                     <span class="text-primary-600" aria-hidden="true">*</span>
                   </label>
-                  <DatePicker v-model="unemploymentDate" input-id="unemploymentDate" date-format="dd.mm.yy" size="small" show-icon fluid />
+                  <DatePicker v-model="unemploymentDate" input-id="unemploymentDate" :date-format="datePickerFormat" size="small" show-icon fluid />
                   <Message v-if="validationErrors.unemploymentDate" severity="error" size="small" variant="simple">
                     {{ validationErrors.unemploymentDate }}
                   </Message>
@@ -1650,8 +1651,22 @@ function handleReset() {
                     ></button>
                   </div>
                   <div class="grid grid-cols-2 gap-2">
-                    <DatePicker :model-value="possibleSeverancePaymentDateSameYear" date-format="dd.mm.yy" size="small" show-icon disabled fluid />
-                    <DatePicker :model-value="possibleSeverancePaymentDateNextYear" date-format="dd.mm.yy" size="small" show-icon disabled fluid />
+                    <DatePicker
+                      :model-value="possibleSeverancePaymentDateSameYear"
+                      :date-format="datePickerFormat"
+                      size="small"
+                      show-icon
+                      disabled
+                      fluid
+                    />
+                    <DatePicker
+                      :model-value="possibleSeverancePaymentDateNextYear"
+                      :date-format="datePickerFormat"
+                      size="small"
+                      show-icon
+                      disabled
+                      fluid
+                    />
                   </div>
                 </div>
 

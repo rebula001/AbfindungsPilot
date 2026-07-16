@@ -2,12 +2,14 @@
 import { computed, defineAsyncComponent, ref, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'primevue/button';
+import { usePrimeVue } from 'primevue/config';
 import SelectButton from 'primevue/selectbutton';
 import Toolbar from 'primevue/toolbar';
 
 import EmptyStateOverlay from './components/EmptyStateOverlay.vue';
 import { useUserInput } from './composables/useUserInput';
 import { cacheLanguage, type Language } from './i18n';
+import { getPrimeVueLocale } from './i18n/primevue';
 import CalculationView from './views/CalculationView.vue';
 import InputView from './views/InputView.vue';
 
@@ -20,9 +22,11 @@ const { committedInput } = useUserInput();
 const hasData = computed(() => committedInput.value !== null);
 
 const { locale, t } = useI18n();
+const primeVue = usePrimeVue();
 
 watchEffect(() => {
   document.documentElement.lang = locale.value;
+  primeVue.config.locale = getPrimeVueLocale(locale.value === 'zh' ? 'zh' : 'de');
 });
 
 const inputPanelCollapsed = ref(false);

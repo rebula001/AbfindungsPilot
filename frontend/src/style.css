@@ -52,6 +52,8 @@
   box-shadow: 0 5px 8px rgb(15 23 42 / 14%);
   color: var(--p-surface-900);
   line-height: 1.5;
+  max-height: min(75vh, 42rem);
+  overflow-y: auto;
   white-space: normal;
 }
 
@@ -63,13 +65,36 @@
   margin: 0.5rem 0 0;
 }
 
-.tax-class-tooltip ul {
+.tax-class-tooltip ul,
+.tax-class-tooltip ol {
   margin: 0.5rem 0;
   padding-left: 1.1rem;
   list-style-position: outside;
+}
+
+.tax-class-tooltip ul {
   list-style-type: disc;
+}
+
+.tax-class-tooltip ol {
+  padding-left: 1.4rem;
+  list-style-type: decimal;
+}
+
+.tax-class-tooltip ol > li {
+  margin-top: 0.75rem;
+}
+
+.tax-class-tooltip li > ul {
+  margin-top: 0.25rem;
 }
 
 .tax-class-tooltip li {
   display: list-item;
+}
+
+.tax-class-tooltip a {
+  color: var(--p-primary-600);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

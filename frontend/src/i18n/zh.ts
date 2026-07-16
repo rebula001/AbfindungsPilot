@@ -87,13 +87,21 @@ export default {
     salaryRangeSection: '工资带宽 (Sweep，用于图表)',
     salaryRangeSectionAriaLabel: '关于工资带宽的提示',
     salaryRangeSectionTooltip:
-      '<p>这三个值（<strong>最小</strong>、<strong>最大</strong>、<strong>步长</strong>）会生成一组新工作可能的<strong>月毛工资</strong>—— 例如 5.000 €、5.500 €、…、8.000 €。</p><ul><li><strong>用途：</strong>每个值在<strong>图表</strong>中绘制为一条独立颜色的曲线，并在<strong>计算视图</strong>中作为可选档位。</li><li><strong>规则：</strong>最多生成 <strong>7 档</strong>。如果 (Max − Min) / 步长 > 6，步长会自动向上调整。</li><li><strong>原因：</strong>折线图中超过 7 条线视觉上几乎无法区分；同时调色板基于 7 种区分度高的彩虹色（红 · 橙 · 黄 · 绿 · 青 · 蓝 · 紫）。</li></ul><p>提示：要更精细的分辨率，请缩小带宽 (Max − Min)；要更宽的概览，请增大步长。</p>',
+      '<p>这三个值（<strong>最小</strong>、<strong>最大</strong>、<strong>步长</strong>）会生成一组新工作可能的<strong>月毛工资</strong>—— 例如 5.000 €、5.500 €、…、8.000 €。</p><ul><li><strong>用途：</strong>每个值在<strong>图表</strong>中绘制为一条独立颜色的曲线，并在<strong>计算视图</strong>中作为可选档位。</li><li><strong>部分月：</strong>如果不是月初入职，首月工资按日历天数估算；真实雇主工资单可能因合同或Tarifvertrag而不同。</li><li><strong>规则：</strong>最多生成 <strong>7 档</strong>。如果 (Max − Min) / 步长 > 6，步长会自动向上调整。</li><li><strong>原因：</strong>折线图中超过 7 条线视觉上几乎无法区分；同时调色板基于 7 种区分度高的彩虹色（红 · 橙 · 黄 · 绿 · 青 · 蓝 · 紫）。</li></ul><p>提示：要更精细的分辨率，请缩小带宽 (Max − Min)；要更宽的概览，请增大步长。</p>',
     expectedMonthlySalaryMin: '最低月工资',
     expectedMonthlySalaryMax: '最高月工资',
     expectedMonthlySalaryStep: '步长',
     newJobStartDate: '新工作开始日期',
     newJobMonthlySalary: '新工作月毛工资',
-    unemploymentSection: '解约金 (Abfindung) 与失业金 (ALG I)',
+    newJobMonthlySalaryAriaLabel: '关于月毛工资和部分月计算的提示',
+    newJobMonthlySalaryTooltip:
+      '<p>请输入完整月份约定的<strong>月毛工资</strong>。</p><p>如果新工作在月中开始，App 按日历天数估算部分月工资：<strong>月毛工资 × 有工资权利的日历天数 ÷ 当月日历天数</strong>。例如 6 月 22 日开始、月薪 6.000 €：6.000 € × 9 ÷ 30 = 1.800 €。</p><p><strong>重要：</strong>德国私人劳动关系并不存在适用于所有雇主的统一部分月工资公式。劳动合同、Tarifvertrag 或企业工资核算可能按实际工作日计算，因此真实工资单可能不同。</p><p>社保部分月会另外按照实际 SV-Tage 处理，相应 BBG 按年度 BBG × SV 天数 ÷ 360 折算。</p>',
+    oldEmploymentSection: '旧劳动关系与 Abfindung',
+    unemploymentSection: '失业金 (Arbeitslosengeld)',
+    unemploymentHealthInsuranceSection: '失业期间的医疗与护理保险',
+    unemploymentHealthInsuranceSectionAriaLabel: '关于失业期间医疗和护理保险的说明',
+    unemploymentHealthInsuranceSectionTooltip:
+      '<p><strong>每一个保险过渡期都应单独确认。</strong></p><ol><li><strong>正常领取 ALG I：</strong>法定医保通常由 BA 承担。</li><li><strong>只有 Sperrzeit：</strong>原则上不会自动导致自付；如果同时存在 §158 Ruhezeit，则按 Ruhezeit 处理。</li><li><strong>§158 Ruhezeit：</strong>如果不能加入 Familienversicherung、没有其他强制保险或其他机构承担，就应立即联系 Krankenkasse，并可能需要自付。</li><li><strong>ALG I 已结束、被拒绝或中断：</strong>没有新工作、Familienversicherung、Jobcenter 或其他保障时，可能需要 freiwillige GKV/PV 自付。</li><li><strong>Familienversicherung：</strong>持续收入和 Abfindung 可能暂时阻止免费家庭保险，必须取得 Krankenkasse 的书面确认。</li><li><strong>PKV：</strong>适用单独规则，本 App 的这组 GKV 估算不计算 BA 对 PKV 的补贴。</li></ol><p><strong>计算模型：</strong>月额依据 <strong>BKK firmus 2026</strong> 费率表：KV 优惠费率 14.0% + Zusatzbeitrag 2.18%，加法定 PV 费率，最低核算基数 {minimumVoluntaryKvAssessmentMonthly}，最高为 KV/PV-BBG {bbgKvPvMonthly}。未遵守正常解约通知期并存在 §158 Ruhezeit 时，才在该 Ruhezeit 内把 Abfindung 的工资补偿部分按最后月工资纳入。ALG I 结束后不会重新使用旧工资，只按当前医保应计收入计算，并至少采用法定最低基数。</p><p>App 不会对保险身份、Familienversicherung 或最终保费作出具有约束力的决定。请让 Krankenkasse 书面确认自付的起止日期和金额。后续模型年份在官方参数加入前暂沿用 2026 数值。</p><p><strong>ALV：</strong>普通失业期间不会自动产生个人 ALV 缴费；自愿失业保险不在计算范围内。</p><p><a href="https://www.bkk-firmus.de/fileadmin/user_upload/mitglied/Beitragstabelle_2026_freiwillig_Versicherte.pdf" target="_blank" rel="noopener noreferrer">BKK firmus 2026 freiwillig Versicherte 费率表</a></p><p><a href="https://www.arbeitsagentur.de/datei/merkblatt-fuer-arbeitslose_ba036520.pdf" target="_blank" rel="noopener noreferrer">联邦劳动局《失业人员手册》</a></p>',
     abfindungGross: 'Abfindung（解约金，毛额）',
     unemploymentDate: '失业开始日期',
     possibleSeverancePaymentDates: 'Abfindung 可能的发放日期',
@@ -103,27 +111,55 @@ export default {
     oldEmployerIncomeCurrentYear: '原雇主毛工资合计（当年）',
     oldEmployerIncomeCurrentYearAriaLabel: '关于原雇主毛工资的提示',
     oldEmployerIncomeCurrentYearTooltip:
-      '<p>失业当年从原雇主获得的<strong>毛工资 (Bruttoarbeitslohn)</strong> 总额 —— 区间为 <strong>1 月 1 日至失业开始前一天</strong>。</p><p>例：失业开始于 {exampleUnemploymentDateIso} → 此处填入 {exampleOldJobStartIso} 至 {exampleOldJobEndIso} 的毛工资（含休假/圣诞补贴，不含 Abfindung）。</p>',
+      '<p>失业当年从原雇主获得的<strong>毛工资 (Bruttoarbeitslohn)</strong> 总额 —— 区间为 <strong>1 月 1 日至失业开始前一天</strong>。</p><p>例：失业开始于 {exampleUnemploymentDateIso} → 此处填入 {exampleOldJobStartIso} 至 {exampleOldJobEndIso} 的毛工资（含休假/圣诞补贴，不含 Abfindung）。</p><p>如果没有启用“使用实际社会保险缴费”，App 会根据工资总额和实际 SV-Tage 估算雇员社保。完整月按 30 天，最后一个部分月按实际日历天数计算。</p>',
+    useActualSocialInsurance: '输入实际社保缴费',
+    actualSocialInsuranceAriaLabel: '关于输入实际雇员社保累计值的说明',
+    actualSocialInsuranceTooltip:
+      '<p><strong>重要：</strong>每一项保险都必须填写<strong>雇员承担部分的累计总和</strong>。旧工作填写从当年 1 月 1 日至失业开始前一天的总和；配偶填写 App 所计算完整年度的总和。这里不是填写某一个月的单月扣款。</p><p><strong>关闭：</strong>App 根据毛工资、法定雇员费率和按时间折算的 BBG 估算 KV、PV、RV 和 ALV。例如从 08 月 08 日开始失业，会采用 7 × 30 + 7 = 217 个 SV-Tage。但一次性奖金、工资变化或特殊核算仍可能造成偏差。</p><p><strong>开启：</strong>请从失业前最后一张工资单或 Lohnsteuerbescheinigung 中读取<strong>年度累计 / Jahressumme 雇员承担部分</strong>。不要填写 Arbeitgeberanteil。四项输入只替换旧工作或配偶持续工作的社保估算；所得税和现金流仍使用毛工资总额。</p><p>如果是私人医疗保险，此选项不显示，继续使用单独的年度私人医疗和护理保险输入。</p>',
+    healthInsuranceEmployeeAnnual: '医疗保险 KV-AN',
+    careInsuranceEmployeeAnnual: '护理保险 PV-AN',
+    pensionInsuranceEmployeeAnnual: '养老保险 RV-AN',
+    unemploymentInsuranceEmployeeAnnual: '失业保险 ALV-AN',
     lastMonthlyGrossBeforeUnemployment: '失业前最后一个月毛工资',
     lastMonthlyGrossBeforeUnemploymentAriaLabel: '关于失业前最后月工资的提示',
     lastMonthlyGrossBeforeUnemploymentTooltip:
-      '<p>这个月工资只用于粗略估算 ALG I 结束后的 GKV/PV 自付金额。</p><p>背景：根据 § 10 Abs. 1 S. 4 SGB V，Abfindung 可能阻止免费挂靠配偶 Familienversicherung。App 会把 Abfindung 简化摊到若干个月，并在 ALG I 结束后按 freiwillige GKV/PV 自付估算。</p><p>如果这里填 0 €，计算会退回使用旧工作平均月毛工资。例如 {exampleUnemploymentDateIso} 开始失业，则用 1-7 月旧工作毛工资合计除以 {exampleWorkedMonths}。</p>',
+      '<p>该月工资<strong>只用于</strong>计算未遵守雇主正常解约通知期、并存在 §158 Ruhezeit 时，Abfindung 工资补偿部分的医保缴费基数。</p><p>ALG I 领取结束以后，不会再次使用旧工作的最后月工资作为缴费基数；届时只考虑当前需要缴费的收入，并至少采用法定最低核算基数。</p><p>如果这里填 0 €，计算会退回使用旧工作平均月毛工资。例如 {exampleUnemploymentDateIso} 开始失业，则用 1-7 月旧工作毛工资合计除以 {exampleWorkedMonths}。</p>',
+    ordinaryEmployerNoticePeriodObserved: '已遵守雇主的正常解约通知期',
+    ordinaryEmployerNoticePeriodObservedAriaLabel: '关于正常解约通知期的说明',
+    ordinaryEmployerNoticePeriodObservedTooltip:
+      '<p><strong>开启：</strong>雇主正常解约通知期已经遵守，Abfindung 不作为工资补偿计入自愿 GKV/PV 缴费基数。</p><p><strong>关闭：</strong>如果 BA 通知中存在 §158 Ruhezeit，Abfindung 的工资补偿部分可能只在这段 Ruhezeit 内进入缴费基数。最终仍以 Krankenkasse 的书面核定为准。</p>',
+    otherContributoryHealthInsuranceIncomeMonthly: '其他医保应计收入 / 月',
+    otherContributoryHealthInsuranceIncomeMonthlyAriaLabel: '关于其他医保应计收入的说明',
+    otherContributoryHealthInsuranceIncomeMonthlyTooltip:
+      '<p>这里只填写 Krankenkasse 在 freiwillige GKV/PV 中认定的其他<strong>持续性应计收入</strong>，例如养老金、企业年金、资本收入或持续性的自雇收入。</p><p>上方 V&V 的正数会按照本人份额自动折算为月额加入。负数 V&V 在本简化模型中不会抵减其他医保收入。税务区的“其他应税收入/亏损”不会自动带入，因为它是否属于医保应计收入取决于具体情况。</p>',
+    healthInsuranceDuringRuhezeitMonthly: '§158 Ruhezeit 期间 / 月',
+    healthInsuranceAfterAlgMonthly: 'ALG I 结束后 / 月',
+    healthInsuranceAssessmentBase: '缴费核算基数',
+    healthInsuranceKvMonthly: '医疗保险',
+    healthInsurancePvMonthly: '护理保险',
+    healthInsuranceTotalMonthly: '每月自付合计',
+    unemploymentBenefitDaily: 'ALG I（失业金）/ 日',
     unemploymentBenefitMonthly: 'ALG I（失业金）/ 月',
-    unemploymentBenefitMonthlyAriaLabel: '关于 ALG I 计算的提示',
-    unemploymentBenefitMonthlyTooltip:
-      '<p><strong>每月 ALG I</strong> 的计算如下：</p><ol><li><strong>每日核算工资 (Bemessungsentgelt)</strong> = 失业前 12 个月的应税毛工资 ÷ 365。</li><li><strong>每日给付工资 (Leistungsentgelt)</strong> = 核算工资 − 概算工资税（按 Steuerklasse） − 概算社保支出 (21%)。</li><li><strong>给付率 (Leistungssatz)</strong>：给付工资的 60 %；若至少有一个被认定的子女则为 67 %（§ 149 SGB III）。</li><li><strong>月额</strong> = 日给付 × 30。</li></ol><p>精确数值可使用<strong>联邦劳工局 (Bundesagentur für Arbeit) 官方工具</strong>计算。</p>',
+    unemploymentBenefitAriaLabel: '关于 ALG I 输入和计算的提示',
+    unemploymentBenefitTooltip:
+      '<p>请填写批准通知书 (Bewilligungsbescheid) 或联邦劳工局官方计算器给出的<strong>每日给付金额</strong>。</p><p>App 会自动显示月额，即<strong>日额 × 30</strong>。根据 § 154 SGB III，覆盖完整日历月时固定按 30 天计算；不足完整月份时按实际具有领取资格的日历天数计算，例如 08 月 05 日至 08 月 31 日为 27 天。</p><p><a href="https://www.pub.arbeitsagentur.de/start.html" target="_blank" rel="noopener noreferrer">联邦劳工局官方 ALG I 计算器</a><br><span>https://www.pub.arbeitsagentur.de/start.html</span></p>',
     alvInsuranceMonthsLast5Years: '过去 5 年缴纳失业保险的月数',
     alvInsuranceMonthsLast5YearsAriaLabel: '关于 ALG I 保险月份数的提示',
     unemploymentBenefitDurationMonths: 'ALG I 领取期限',
+    unemploymentBenefitPaymentStartDate: 'BA 通知中的 ALG I 正式起付日期',
+    unemploymentBenefitPaymentStartAriaLabel: '关于 ALG I 正式起付日期的说明',
     hasBenefitReductionPeriod: '封锁期 (Sperrzeit)',
-    benefitReductionMonths: '封锁期月数',
-    hasBenefitSuspensionPeriod: '休眠期 (Ruhezeit)',
-    benefitSuspensionMonths: '休眠期月数',
+    benefitReductionPeriod: 'Sperrzeit 起止日期',
+    benefitReductionPeriodDays: 'Sperrzeit 总天数',
+    benefitReductionDays: '领取期限减少',
+    hasBenefitSuspensionPeriod: '休止期 (Ruhezeit，§ 158 SGB III)',
+    benefitSuspensionPeriod: 'Ruhezeit 起止日期',
+    benefitSuspensionPeriodDays: 'Ruhezeit 总天数',
     rentalIncomeSection: '出租与租赁 (Vermietung & Verpachtung, V&V)',
     rentalIncomeYearly: '租金收入 / 年（净额）',
     rentalIncomeYearlyAriaLabel: '关于租金收入的提示',
     rentalIncomeYearlyTooltip:
-      '<p>请在此填写出租与租赁的<strong>净收入</strong> —— 即扣除所有相关支出（折旧 AfA、利息、维修、不可摊派的物业费、管理、保险）<strong>之后</strong>的租金收入。</p><p><strong>简化处理：</strong>本应用不自行计算 AfA 及其他 V&V 相关支出。该数值可在您的报税表 Anlage V/V（行项「Einkünfte aus Vermietung und Verpachtung」）或最近一份税务通知中找到。</p>',
+      '<p>这里不是填写收到的租金总额，而是填写已经计算完成的<strong>出租与租赁年度税务净收入</strong>：相关收入减去税务上允许扣除的 Werbungskosten，例如贷款利息、AfA 折旧、维修费、不可转嫁的 Hausgeld、管理费和保险费。</p><p>结果可以是<strong>正数、0 或负数</strong>。例如允许扣除的费用和 AfA 超过租金收入时，结果可能为负数。重大维修或现代化改造费用能否在当年直接扣除，还是必须通过 AfA 分年处理，需要用户在输入前按照税法正确计算；App 不负责判断。</p><p>请从您的 <strong>Anlage V</strong>、Steuerbescheid 或退税软件中读取最终结果。例如 <strong>WISO Steuer</strong> 可以引导用户填写出租收入和费用，并据此生成 Anlage V。</p><p><strong>产品边界：</strong>本 App 不是报税软件，不自行计算出租收入、AfA 或 Werbungskosten。输入值会直接用于税款和 Netto 估算；由于 AfA 等项目不产生实际现金支出，App 显示的流动性可能与真实现金流不同。夫妻共同拥有房产时，数值按下方比例分配。</p>',
     sharedIncomeUserShare: '本人 / 配偶分摊比例',
     sharedIncomeSpouseShare: '配偶分摊比例',
     donationSection: '捐赠 (Spenden)',
@@ -134,7 +170,10 @@ export default {
     sharedDonationUserShare: '本人 / 配偶分摊比例',
     sharedDonationSpouseShare: '配偶分摊比例',
     spouseGrossIncomeYearly: '配偶毛收入 / 年',
-    otherIncomeYearly: '其他收入 / 年',
+    otherIncomeYearly: '其他应税收入 / 可抵扣亏损',
+    otherIncomeYearlyAriaLabel: '关于其他应税收入和可抵扣亏损的说明',
+    otherIncomeYearlyTooltip:
+      '<p>请填写已经计算完成的<strong>年度税务净额</strong>：正数表示其他应税收入，负数表示已经确认可以在本年度抵扣的税务亏损。该数值会同时增加或减少 App 中的应税所得和简化 Netto 现金流。</p><p><strong>可能的情况：</strong></p><ul><li>已经计算好的自由职业或自雇净收益/亏损；</li><li>已经计算好的营业净收益/亏损；</li><li>养老金或其他定期收入中已经确定的应税部分；</li><li>其他已经最终计算并按普通所得税率计税的净额。</li></ul><p><strong>不要填写：</strong>日常生活费、购物、贷款本金偿还或其他私人支出；已经在上方填写的工资、Abfindung、ALG I、出租净收入或捐赠；通常适用 Abgeltungsteuer 的资本收入；尚未由退税软件、Steuerbescheid 或税务顾问确认可在本年度抵扣的 Verlustvortrag，或受特殊亏损抵扣限制的项目。</p><p><strong>产品边界：</strong>App 不判断具体收入类别或亏损抵扣规则，只应填写已经完成税务确认的最终数值。如果其中含有 AfA 等非现金项目，App 显示的流动性可能与真实现金流不同。夫妻模式下沿用上方 V&V 的本人/配偶分摊比例。</p>',
     insuranceStatutoryMandatory: '法定强制参保 (gesetzlich pflichtversichert)',
     insurancePrivate: '私人保险 (privat versichert)',
     insuranceVoluntaryStatutory: '自愿法定参保 (freiwillig gesetzlich versichert)',
@@ -143,6 +182,7 @@ export default {
     socialEmployerOnly: '仅雇主强制部分',
     socialEmployeeOnly: '仅雇员强制部分',
     monthsSuffix: ' 个月',
+    daysSuffix: ' 天',
     taxClassFactorLabel: 'IV mit Faktor',
     taxClassInfoTitle: '德国工资税等级 (Lohnsteuerklassen)',
     taxClassInfoIntro: '工资税等级决定了每月从毛工资中预扣多少工资税。',
@@ -178,15 +218,26 @@ export default {
     alvInsuranceMonthsLast5YearsTooltip:
       '<p>根据 <strong>§ 147 SGB III</strong>，ALG I 领取期限取决于年龄，以及过去 5 年内缴纳失业保险的<strong>累计</strong>月份数。</p><p>这些月份<strong>不要求连续</strong>，中间可以有间断；关键是累计月数。同时，基本领取权还需要满足 Anwartschaftszeit（通常为过去 30 个月内至少 12 个月）。</p>',
     unemploymentBenefitDurationTooltip:
-      '<p>ALG I 领取期限按 <strong>§ 147 SGB III</strong> 由年龄和保险月份共同决定。</p><ul><li>12 / 16 / 20 / 24 个保险月 → 6 / 8 / 10 / 12 个月 ALG I</li><li>满 50 岁 + 30 个保险月 → 15 个月</li><li>满 55 岁 + 36 个保险月 → 18 个月</li><li>满 58 岁 + 48 个保险月 → 24 个月</li></ul>',
+      '<p>这里显示的是根据 <strong>§ 147 SGB III</strong> 由年龄和保险月份确定、尚未扣除 Sperrzeit 的原始 ALG I 领取期限。</p><ul><li>12 / 16 / 20 / 24 个保险月 → 6 / 8 / 10 / 12 个月 ALG I</li><li>满 50 岁 + 30 个保险月 → 15 个月</li><li>满 55 岁 + 36 个保险月 → 18 个月</li><li>满 58 岁 + 48 个保险月 → 24 个月</li></ul><p>根据 § 339 SGB III，一个法定领取月按 30 个日历日折算。启用 Sperrzeit 后，减少的领取天数会在下方单独显示并从计算中扣除。</p>',
+    unemploymentBenefitPaymentStartTooltip:
+      '<p>请从联邦劳工局 (BA) 的通知书中填写<strong>首个正式给付日</strong>，即通知书认定从这个日历日开始存在可支付的 ALG I 权利。</p><p>这里<strong>不是</strong>填写钱实际汇入银行账户的日期。App 会从所选日期开始计算 ALG I。</p><p>下方输入的 Sperrzeit / Ruhezeit 用于减少领取期限和估算 GKV/PV，不会再次叠加到这个起付日期上；但正式起付日必须晚于所填 Sperrzeit 和 Ruhezeit 中较晚的结束日期。</p>',
     benefitReductionPeriodTooltip:
-      '<p><strong>封锁期 (Sperrzeit)</strong>（§ 159 SGB III）：联邦劳工局认为失业是参保人在没有正当理由下自行造成时会施加。封锁期内<strong>不发放 ALG I</strong>；同时<strong>领取期限相应缩短</strong>。</p><p><strong>常见情形：</strong></p><ul><li><strong>因辞职导致的封锁</strong>：无正当理由（如被孤立、即将面临裁员）的自我离职或协议解除 —— 通常 <strong>12 周</strong>。</li><li><strong>拒绝合理工作机会</strong>：3、6 或 12 周（视重复次数）。</li><li><strong>努力不足</strong>或迟报失业（§ 38 SGB III）—— 通常 1 周。</li><li><strong>错过预约</strong>或拒绝参与培训 —— 1 周或更多。</li></ul><p><strong>后果：</strong>ALG I 起付推迟、最长领取期缩短，累计封锁 ≥ 21 周时整个权利失效。</p>',
+      '<p>请在一个日历组件中选择 BA 通知书所列的 <strong>Sperrzeit 第一天和最后一天</strong>，首尾两天都计入。例如 07 月 01 日至 09 月 22 日共 84 个日历日。</p><p>App 原则上按 Sperrzeit 的实际天数减少领取期限。恰好为 <strong>84 天（12 周）</strong>时，会简化采用 Arbeitsaufgabe 的典型规则：根据 § 148 Abs. 1 Nr. 4 SGB III，减少值至少为原始领取期限的四分之一。例如原领取期限 12 个月即 360 天，则减少 90 天而不是 84 天。</p><p><strong>Sperrzeit 和 Ruhezeit 可以重叠</strong>，不会先后相加。只有 Sperrzeit 时通常仍有 GKV/PV 强制保险；如果同时存在 Ruhezeit，该保障不适用。具体起止日期和最终减少天数以 BA 决定为准。</p>',
     benefitSuspensionPeriodTooltip:
-      '<p><strong>休眠期 (Ruhezeit)</strong>（§ 158 SGB III）：若 Abfindung 未遵守解约预告期，则 ALG 权利暂时停摆；但领取期限不变。</p>'
+      '<p>请在一个日历组件中选择 BA 通知书确定的 <strong>§ 158 SGB III Ruhezeit 第一天和最后一天</strong>，首尾两天都计入。</p><p>Ruhezeit 可以与 Sperrzeit 同时运行，两段时间<strong>不会先后执行</strong>。Ruhezeit 会推迟 ALG I 支付，但本身不减少领取期限。</p><p>§158 Ruhezeit 期间不存在由联邦劳工局承担的强制医保。App 因此把这段日期纳入简化 GKV/PV 自付估算。最终能否使用 Familienversicherung、是否需要 freiwillige GKV，以及保险公司实际核定的金额，仍需向 Krankenkasse 确认。</p>'
   },
   validation: {
     newJobBeforeUnemployment: '新工作开始日期不得早于失业开始日期。',
-    benefitReductionExceedsDuration: '封锁期 ({months} 个月) 超过 ALG I 领取期 ({duration} 个月) —— ALG 将完全失效。请调整数值。'
+    algPaymentStartBeforeUnemployment: 'ALG I 正式起付日期不得早于失业开始日期。',
+    sperrzeitEndBeforeStart: 'Sperrzeit 结束日期不得早于开始日期。',
+    sperrzeitBeforeUnemployment: 'Sperrzeit 不得早于失业开始日期。',
+    algPaymentStartNotAfterSperrzeit: 'ALG I 正式起付日期必须晚于 Sperrzeit 结束日期。',
+    ruhezeitEndBeforeStart: 'Ruhezeit 结束日期不得早于开始日期。',
+    ruhezeitBeforeUnemployment: 'Ruhezeit 不得早于失业开始日期。',
+    algPaymentStartNotAfterRuhezeit: 'ALG I 正式起付日期必须晚于 Ruhezeit 结束日期。',
+    ruhezeitRequiresShortenedNoticePeriod: '§158 Ruhezeit 与“已遵守正常解约通知期”的选择相矛盾，请检查 BA 通知或开关。',
+    benefitReductionExceedsDuration: '领取期限减少值（{days} 天）超过原始 ALG I 领取期限（{durationDays} 天），请调整输入。',
+    actualSocialInsuranceRequired: '请至少填写一项年度累计雇员社保金额，或者关闭精确输入。'
   },
   views: {
     chart: {
@@ -197,7 +248,7 @@ export default {
     szenario: {
       title: 'Zusammenveranlagung（共同报税）下两年净收入',
       description:
-        '折线图：在不同「新工作开始时间」下，两个税务年度的家庭 Netto 总额（按基础数据中的工资带宽进行 Sweep）。<br><strong>提示：</strong>将鼠标悬停在某个点上查看明细（Δ 相对躺平、额外工作月数、每月 Ø）。点击图下方按钮可隐藏/显示某条曲线。',
+        '折线图：按照新工作准确开始日期，对比两个税务年度的家庭 Netto 总额（按基础数据中的工资带宽进行 Sweep）。<strong>横轴第一个点就是失业开始当天：</strong>如果同一天开始新工作，则 ALG I 为 0 天；开始工作的部分首月工资按日历天数估算。从第二个点开始使用下一个月的 1 日，之后依次使用每个月 1 日，代表从完整工资月开始工作。ALG I 均计算至新工作开始前一天。<br><strong>提示：</strong>将鼠标悬停在某个点上查看明细（Δ 相对躺平、额外工作月数、每月 Ø）。点击图下方按钮可隐藏/显示某条曲线。',
       xAxis: '新工作开始日期',
       yAxis: 'Netto（两年）'
     },
@@ -211,7 +262,7 @@ export default {
     szenarioSingle: {
       title: '两年净收入',
       description:
-        '折线图：在不同「新工作开始时间」下，两个税务年度的 Netto 总额（按基础数据中的工资带宽进行 Sweep）。<br><strong>提示：</strong>将鼠标悬停在某个点上查看明细（Δ 相对躺平、额外工作月数、每月 Ø）。点击图下方按钮可隐藏/显示曲线。',
+        '折线图：按照新工作准确开始日期，对比两个税务年度的 Netto 总额（按基础数据中的工资带宽进行 Sweep）。<strong>横轴第一个点就是失业开始当天：</strong>如果同一天开始新工作，则 ALG I 为 0 天；开始工作的部分首月工资按日历天数估算。从第二个点开始使用下一个月的 1 日，之后依次使用每个月 1 日，代表从完整工资月开始工作。ALG I 均计算至新工作开始前一天。<br><strong>提示：</strong>将鼠标悬停在某个点上查看明细（Δ 相对躺平、额外工作月数、每月 Ø）。点击图下方按钮可隐藏/显示曲线。',
       xAxis: '新工作开始日期',
       yAxis: 'Netto（两年）'
     },
@@ -279,7 +330,13 @@ export default {
     },
     sliders: {
       newJobStartDate: '新工作开始日期（本人）',
+      newJobStartDateAriaLabel: '关于新工作开始日期的提示',
+      newJobStartDateTooltip:
+        '<p>请选择新工作的<strong>准确首个工作日</strong>。ALG I 只计算至其前一天；从新工作开始当天起，本情景不再计算 ALG I。</p><p><strong>示例：</strong>09 月 15 日开始工作 → ALG I 计算至 09 月 14 日（含）。</p><p>开始工作当月的工资按实际日历天数比例估算；社保 BBG 按实际 SV-Tage 折算。</p>',
       monthlyGrossNewJob: '新工作月毛工资（本人）',
+      monthlyGrossNewJobAriaLabel: '关于月毛工资和部分月计算的提示',
+      monthlyGrossNewJobTooltip:
+        '<p>这里填写的是<strong>完整月份</strong>的月毛工资。月中入职时，App 按日历天数估算：月毛工资 × 有工资权利的日历天数 ÷ 当月日历天数。</p><p>真实雇主核算可能根据劳动合同、Tarifvertrag 或工作日公式有所不同。部分月社保 BBG 按法定实际 SV-Tage 计算：年度 BBG × SV 天数 ÷ 360。</p>',
       severancePaymentDate: 'Abfindung 发放日期',
       newJobFixedHint: '由「已找到新工作」输入项固定 —— Sweep 已禁用。'
     },
@@ -337,7 +394,7 @@ export default {
       },
       sozialabgaben: {
         title: '第 2 组：社会保险缴费 (雇员部分)',
-        legalBasis: 'SGB V/VI/XI/III —— 按月核算，使用 {taxYear} 年 BBG',
+        legalBasis: 'SGB V/VI/XI/III —— 开启时旧工作使用实际输入的年度累计雇员部分；否则按 {taxYear} 年时间比例 BBG 估算',
         deductionSection: '缴费'
       },
       est: {
@@ -350,7 +407,7 @@ export default {
       },
       netto: {
         title: '第 4 组：每人 Netto 收入',
-        legalBasis: '在扣除社保、税款和自愿捐赠后实际可支配的现金',
+        legalBasis: '扣除社保、税款和捐赠后的简化年度经济净额；税务净收入或亏损可能包含非现金项目',
         incomeSection: '现金流入',
         deductionSection: '现金流出'
       }
@@ -358,7 +415,7 @@ export default {
     steps: {
       grossWages: {
         title: '毛工资（旧 + 新工作）',
-        legalBasis: '§ 19 EStG —— 来源于非独立劳动的所得'
+        legalBasis: '§ 19 EStG —— 非独立劳动所得；新工作部分月工资按日历天数估算，真实雇主工资单可能不同'
       },
       arbeitslosengeld: {
         title: 'ALG I（Progressionsvorbehalt 累进保留）',
@@ -370,7 +427,12 @@ export default {
       },
       rentalIncomeNet: {
         title: '出租与租赁收入 (V&V)',
-        legalBasis: '§ 21 EStG（简化，按净额，不含 AfA / 其他 Werbungskosten）。其他收入 (§ 22 EStG) 也并入收入合计 (Gesamtbetrag der Einkünfte)。'
+        legalBasis:
+          '§§ 2 Abs. 2、21 EStG —— 使用用户已经计算好的、扣除 Werbungskosten 后的年度税务结果；可以为正数、0 或负数。App 不自行计算 AfA 或 Werbungskosten。'
+      },
+      otherIncomeNet: {
+        title: '其他应税收入 / 可抵扣亏损',
+        legalBasis: '使用用户已经完成税务确认的年度净额；正数和负数直接进入收入合计及简化现金流。App 不检查特殊亏损抵扣规则。'
       },
       singleParentRelief: {
         title: '单亲减负额 (Entlastungsbetrag)',
@@ -390,23 +452,25 @@ export default {
       },
       kv: {
         title: '医疗保险 (KV-AN)',
-        legalBasis: '就业期间：GKV 按半额。ALG I 结束后仍无新工作：按最后月工资/Abfindung 估算 freiwillige GKV 自付（§§ 10, 240, 243 SGB V）'
+        legalBasis: '旧工作：开启时使用输入的 KV-AN 年度累计值；否则按 min(工资, 时间比例 KV/PV BBG) × 雇员费率估算。新工作继续估算，之后可能另有自付'
       },
       pv: {
         title: '护理保险 (PV-AN)',
-        legalBasis: '就业期间：按子女状态/萨克森计算 PV 雇员部分。ALG I 结束后仍无新工作：按子女状态全额自付 PV'
+        legalBasis: '旧工作：开启时使用输入的 PV-AN 年度累计值；否则按 min(工资, 时间比例 KV/PV BBG) × PV 雇员费率估算；部分月按实际 SV 天数'
       },
       rv: {
         title: '养老保险 (RV-AN)',
-        legalBasis: '仅就业月份：min(月毛 ; {bbgRvAlvMonthly}) × {rvEmployeeRate} × 月数；ALG I 结束后失业状态不自动产生强制缴费'
+        legalBasis:
+          '旧工作：开启时使用输入的 RV-AN 年度累计值；否则按 min(工资, 时间比例 RV/ALV BBG) × {rvEmployeeRate} 估算；部分月 BBG = 年度 BBG × SV 天数 / 360'
       },
       alv: {
         title: '失业保险 (ALV-AN)',
-        legalBasis: '仅就业月份：min(月毛 ; {bbgRvAlvMonthly}) × {alvEmployeeRate} × 月数；ALG I 结束后失业状态不自动产生强制缴费'
+        legalBasis:
+          '旧工作：开启时使用输入的 ALV-AN 年度累计值；否则按 min(工资, 时间比例 RV/ALV BBG) × {alvEmployeeRate} 估算；部分月 BBG = 年度 BBG × SV 天数 / 360'
       },
       sozialabgabenGesamt: {
         title: '社保合计（雇员部分）',
-        legalBasis: '= KV + PV + RV + ALV —— 领取 ALG I 期间个人不自付；ALG I 结束后可能有 KV/PV 自付'
+        legalBasis: '= KV + PV + RV + ALV —— 领取 ALG I 期间个人不自付；§158 Ruhezeit 或 ALG I 结束后可能有 KV/PV 自付'
       },
       tariffIncomeTaxWithoutKFB: {
         title: '不含 KFB 的 Tarif-ESt',
@@ -437,8 +501,8 @@ export default {
         legalBasis: '= Festzus. ESt + Soli + Kirchensteuer；Soli/教会税使用含 KFB 的 §51a 基数（教会税 BY/BW {kistRateByBw}, 其他 {kistRateOther}）'
       },
       bruttoeinnahmen: {
-        title: '毛收入合计（所有现金流入）',
-        legalBasis: '= 毛工资 + Abfindung + ALG I + 租金收入 + Kindergeld 半份'
+        title: '收入与税务亏损合计（简化）',
+        legalBasis: '= 毛工资 + Abfindung + ALG I + V&V + 其他应税收入/可抵扣亏损 + Kindergeld 半份'
       },
       sozialabgabenAbfluss: {
         title: '社保（雇员部分）',
@@ -454,37 +518,39 @@ export default {
       },
       nettoEinkommen: {
         title: '每人 Netto 收入',
-        legalBasis: '= 流入 − 流出 —— 年终实际留在账户的金额'
+        legalBasis: '= 收入/亏损 − 流出 —— 简化年度经济净额，不代表精确的年末账户余额'
       }
     },
     abfindungBoxTitle: 'Abfindung（§ 34 EStG, Fünftelregelung 五分之一规则）',
     nettoSuffix: 'Netto',
     childUnit: { one: '个孩子', many: '个孩子' },
     popover: {
+      selfPaidPhaseRuhezeit: '§158 Ruhezeit',
+      selfPaidPhasePostAlg: 'ALG I 结束后',
       kv: {
         formula: [
           '医疗保险：',
           '',
-          '就业月份：min(月毛, KV/PV BBG) × ({kvGeneralRate} + Zusatzbeitrag) / 2 × 月数。',
+          '就业期间：min(实际工资, 按期间折算的 KV/PV BBG) × ({kvGeneralRate} + Zusatzbeitrag) / 2。',
+          '部分月：按期间折算的 BBG = 年度 BBG × 实际 SV 天数 / 360。',
           '领取 ALG I 期间：个人不自付，费用由 Bundesagentur für Arbeit 承担。',
-          'ALG I 结束后仍无新工作：如果 Abfindung 根据 § 10 Abs. 1 S. 4 SGB V 阻止 Familienversicherung，',
-          'App 会估算 freiwillige GKV 自付：',
-          'min(最后月毛, KV/PV BBG) × ({kvReducedRate} ermäßigter Satz + Zusatzbeitrag) × 月数。',
+          '§158 Ruhezeit 期间没有 BA 强制医保；即使同时存在 Sperrzeit，也仍按 Ruhezeit 处理。',
+          'Ruhezeit：未遵守正常解约通知期时，基数包括最后月工资代表的 Abfindung 工资补偿部分，以及当前医保应计收入。',
+          'ALG I 结束后：不会重新使用旧工资；只计算当前医保应计收入，Abfindung 只用于确定 Familienversicherung 可能被阻止多久。',
+          '核算基数 = min(KV/PV-BBG, max(最低核算基数, 医保应计收入))。',
+          'BKK firmus 2026：{kvReducedRate} 优惠费率 + 2.18% Zusatzbeitrag。',
           '',
           '这段自付期不会自动产生 RV/ALV 强制缴费。'
         ],
-        detailWithoutSelfPay: ['就业期间 / PKV 输入保费 = {employment}', 'ALG I 结束后的 KV 自付 = 0 €', '', '→ KV 合计 = {total}'],
+        detailWithoutSelfPay: ['就业期间 / PKV 输入保费 = {employment}', '无 BA 强制医保期间的 KV 自付 = 0 €', '', '→ KV 合计 = {total}'],
         detailWithSelfPay: [
           '就业期间 / PKV 输入保费 = {employment}',
           '',
-          'ALG I 结束后的 KV 自付：',
-          '最后月毛工资（输入/自动计算） = {gross}',
-          'KV/PV-BBG {taxYear}          = {bbg}',
-          'Bemessungsgrundlage          = min({gross}, {bbg}) = {base}',
-          '月数                         = {months}',
-          '费率                         = {rate}',
-          '每月自付                     = {monthlySelfPay}',
-          '自付合计                     = {monthlySelfPay} × {months} = {selfPay}',
+          '无 BA 强制医保期间的 KV 自付：',
+          '{segments}',
+          '',
+          '总缴费天数 (§ 223 SGB V) = {days}（相当于 {months} 个30天月）',
+          '自付合计                 = {selfPay}',
           '',
           '→ KV 合计 = {employment} + {selfPay} = {total}'
         ]
@@ -493,25 +559,23 @@ export default {
         formula: [
           '护理保险：',
           '',
-          '就业月份：min(月毛, KV/PV BBG) × PV 雇员费率 × 月数。',
+          '就业期间：min(实际工资, 按期间折算的 KV/PV BBG) × PV 雇员费率。',
+          '部分月：按期间折算的 BBG = 年度 BBG × 实际 SV 天数 / 360。',
           'PV 雇员费率会考虑无子女附加费、多子女折扣和萨克森规则。',
-          'ALG I 结束后仍无新工作：在同一核算基础上估算 PV 全额自付。',
+          '§158 Ruhezeit 期间以及 ALG I 结束后的可能自付期：按同一核算基础估算 PV 全额自付。',
           '自付时不再有雇主/萨克森分摊，按成员本人子女状态的全额费率计算。',
           '',
           '这段自付期不会自动产生 RV/ALV 强制缴费。'
         ],
-        detailWithoutSelfPay: ['就业期间 / PKV 输入保费 = {employment}', 'ALG I 结束后的 PV 自付 = 0 €', '', '→ PV 合计 = {total}'],
+        detailWithoutSelfPay: ['就业期间 / PKV 输入保费 = {employment}', '无 BA 强制医保期间的 PV 自付 = 0 €', '', '→ PV 合计 = {total}'],
         detailWithSelfPay: [
           '就业期间 / PKV 输入保费 = {employment}',
           '',
-          'ALG I 结束后的 PV 自付：',
-          '最后月毛工资（输入/自动计算） = {gross}',
-          'KV/PV-BBG {taxYear}          = {bbg}',
-          'Bemessungsgrundlage          = min({gross}, {bbg}) = {base}',
-          '月数                         = {months}',
-          '费率                         = {rate}',
-          '每月自付                     = {monthlySelfPay}',
-          '自付合计                     = {monthlySelfPay} × {months} = {selfPay}',
+          '无 BA 强制医保期间的 PV 自付：',
+          '{segments}',
+          '',
+          '总缴费天数 (§ 223 SGB V) = {days}（相当于 {months} 个30天月）',
+          '自付合计                 = {selfPay}',
           '',
           '→ PV 合计 = {employment} + {selfPay} = {total}'
         ]
@@ -522,7 +586,7 @@ export default {
           '',
           '   RV-AN: 100 % 作为基础养老金抵扣（§ 10 Abs. 1 Nr. 2 EStG，自 2023 全额）',
           '   就业期间 KV: 仅 {vorsorgeKvEmploymentDeductRate}（{vorsorgeKvKrankengeldAbschlag} Krankengeld 部分不可抵扣，§ 10 Abs. 1 Nr. 3 Satz 4 EStG）',
-          '   ALG I 结束后的 KV 自付: 无 Krankengeld Anspruch，按 100 % 计入',
+          '   无 BA 强制医保期间的 KV 自付: 无 Krankengeld Anspruch，按 100 % 计入',
           '   PV-AN: 100 % 抵扣（§ 10 Abs. 1 Nr. 3 Buchst. a EStG）',
           '   ALV-AN: 不作为 Sonderausgabe 抵扣（仅在「其他 Vorsorge」定额中）',
           '',
@@ -532,7 +596,7 @@ export default {
           'RV-AN                    = {rv}            (× 100 %)',
           '就业期间 KV              = {kvEmployment}',
           '就业期间 KV × {vorsorgeKvEmploymentDeductRate} = {kvEmploymentDeduct}',
-          'ALG I 后 KV 自付          = {kvSelfPaid}    (× 100 %)',
+          '无 BA 强制医保的 KV 自付   = {kvSelfPaid}    (× 100 %)',
           'KV-Basis 合计             = {kvDeduct}',
           'PV-AN                     = {pv}            (× 100 %)',
           '',
@@ -722,12 +786,13 @@ export default {
       },
       bruttoeinnahmen: {
         formula: [
-          '毛收入 = 毛工资 + Abfindung + ALG I + 租金收入 (V&V) + Kindergeld 半份',
+          '毛收入 = 毛工资 + Abfindung + ALG I + 租金收入 (V&V) + 其他应税收入/可抵扣亏损 + Kindergeld 半份',
           '',
           '   毛工资            —— 旧 + 新工作（社保/税前）',
           '   Abfindung         —— 仅在发放年度一次性发放（§ 34 EStG: 仅税务上 Fünftelregelung）',
           '   ALG I             —— 联邦劳工局发放（免税，ProgrV § 32b）',
           '   租金收入          —— V&V 净额（简化）',
+          '   其他收入/亏损     —— 已完成税务确认的净额；确认可抵扣的亏损填负数',
           '   Kindergeld 半份   —— 父母各一半 ({kindergeldHalfMonthlyPerChild} × 12 × 子女数)',
           '',
           '说明：Kindergeld 在此作为现金流入计入 —— 与税务上是 KFB 还是 Kindergeld 更优无关（见第 3 组）。'
@@ -737,19 +802,28 @@ export default {
           'Abfindung          = {abfindung}',
           'ALG I              = {alg}',
           '租金收入 V&V       = {vuv}',
+          '其他收入/亏损      = {other}',
           'Kindergeld 半份    = {kindergeld}',
           '',
           '→ 毛收入合计       = {sum}'
         ]
       },
       nettoEinkommen: {
-        formula: ['Netto 收入 = 毛收入 − (社保 + 税款合计 + 捐赠)', '', '这是年终每人实际留下的真实金额。', '家庭 Netto = 本人 + 配偶 之和。'],
+        formula: [
+          'Netto 收入 = 毛收入 − (社保 + 税款合计 + 捐赠)',
+          '',
+          '这是简化的年度经济净额。',
+          '税务净收入或亏损可能包含 AfA 等不产生真实现金流的项目，',
+          '因此该数值不一定等于年末账户中的真实余额。',
+          '家庭 Netto = 本人 + 配偶之和。'
+        ],
         detail: [
           '流入               = {zuflusse}',
           '   毛工资           {brutto}',
           '   Abfindung        {abfindung}',
           '   ALG I            {alg}',
           '   V&V              {vuv}',
+          '   其他收入/亏损    {other}',
           '   Kindergeld       {kindergeld}',
           '',
           '流出               = {abflusse}',

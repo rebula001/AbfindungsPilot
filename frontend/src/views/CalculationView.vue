@@ -11,14 +11,13 @@ import SelectButton from 'primevue/selectbutton';
 
 import CalculationGroup from '../components/CalculationGroup.vue';
 import { useCalculation } from '../composables/useCalculation';
-import type { PersonYearResult, PersonTaxResult, YearComputation } from '../calculation/types';
-import { grundtarifESt, estWithProgressionsvorbehalt } from '../calculation/engine';
+import type { PersonCashflowBreakdown, PersonYearResult, PersonTaxResult, YearComputation } from '../calculation/types';
+import { calcPersonCashflow, grundtarifESt, estWithProgressionsvorbehalt } from '../calculation/engine';
 import type { Cell, Scenario, ScenarioValues, StepGroup, StepPopover } from '../types/calculationSteps';
 import { TAX_PARAMETER_I18N_PARAMS } from '../tax-parameters';
 import {
   KFB_HALF_PER_CHILD_2026,
   KINDERGELD_PER_MONTH_PER_CHILD_2026,
-  BBG_KV_PV_MONTHLY_2026,
   VORSORGE_KV_KRANKENGELD_ABSCHLAG,
   SOLI_FREIGRENZE_SINGLE_2026,
   SOLI_FREIGRENZE_JOINT_2026,
@@ -60,7 +59,7 @@ const euroFmt = new Intl.NumberFormat('de-DE', {
 const dateFmt = computed(
   () => new Intl.DateTimeFormat(locale.value === 'zh' ? 'zh-CN' : 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 );
-const monthPickerFormat = computed(() => (locale.value === 'zh' ? 'yy-mm' : 'mm/yy'));
+const datePickerFormat = computed(() => (locale.value === 'zh' ? 'yy-mm-dd' : 'dd.mm.yy'));
 
 function formatEuro(n: number): string {
   return euroFmt.format(Math.round(n));
@@ -80,11 +79,13 @@ function tList(key: string, params?: Record<string, string | number>): string {
 const newJobStartProxy = computed<Date>({
   get: () => newJobStartDate.value,
   set: (d: Date) => {
-    newJobStartDate.value = new Date(d.getFullYear(), d.getMonth(), 1);
+    newJobStartDate.value = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   }
 });
 const minNewJobDate = computed(() => newJobStartOptionsRef.value[0]);
 const maxNewJobDate = computed(() => newJobStartOptionsRef.value[newJobStartOptionsRef.value.length - 1]);
+const newJobStartDateTooltip = computed(() => t('calculation.sliders.newJobStartDateTooltip'));
+const monthlyGrossNewJobTooltip = computed(() => t('calculation.sliders.monthlyGrossNewJobTooltip'));
 
 const monthlyGrossOptions = computed(() => monthlyGrossOptionsRef.value.map((v) => ({ value: v, label: euroFmt.format(v) })));
 
@@ -147,25 +148,32 @@ function buildZvEGroup(yc: YearComputation): StepGroup {
         legalBasisKey: 'calculation.steps.rentalIncomeNet.legalBasis',
         ...pull((r) => r.rentalIncomeNet),
         isDeduction: false
+      },
+      {
+        label: '0.3',
+        titleKey: 'calculation.steps.otherIncomeNet.title',
+        legalBasisKey: 'calculation.steps.otherIncomeNet.legalBasis',
+        ...pull((r) => r.otherIncomeNet),
+        isDeduction: false
       }
     ],
     deductions: [
       {
-        label: '0.3',
+        label: '0.4',
         titleKey: 'calculation.steps.incomeRelatedExpenses.title',
         legalBasisKey: 'calculation.steps.incomeRelatedExpenses.legalBasis',
         ...pull((r) => r.incomeRelatedExpenses),
         isDeduction: true
       },
       {
-        label: '0.4',
+        label: '0.5',
         titleKey: 'calculation.steps.singleParentRelief.title',
         legalBasisKey: 'calculation.steps.singleParentRelief.legalBasis',
         ...pull((r) => r.singleParentRelief),
         isDeduction: true
       },
       {
-        label: '0.5',
+        label: '0.6',
         titleKey: 'calculation.steps.vorsorge.title',
         legalBasisKey: 'calculation.steps.vorsorge.legalBasis',
         ...pull((r) => r.pensionExpenseDeduction),
@@ -174,14 +182,14 @@ function buildZvEGroup(yc: YearComputation): StepGroup {
           formula: tList('calculation.popover.vorsorge.formula'),
           details: buildPersonDetails((p) => {
             const kvEmploymentDeduct = p.sv.kvEmployment * kvAbzugRate;
-            const kvSelfPaidDeduct = p.sv.kvSelfPaidAfterAlg;
+            const kvSelfPaidDeduct = p.sv.kvSelfPaidUnemployed;
             const kvAnteil = kvEmploymentDeduct + kvSelfPaidDeduct;
             const total = p.sv.rv + kvAnteil + p.sv.pv;
             return tList('calculation.popover.vorsorge.detail', {
               rv: fmtE(p.sv.rv),
               kvEmployment: fmtE(p.sv.kvEmployment),
               kvEmploymentDeduct: fmtE(kvEmploymentDeduct),
-              kvSelfPaid: fmtE(p.sv.kvSelfPaidAfterAlg),
+              kvSelfPaid: fmtE(p.sv.kvSelfPaidUnemployed),
               kvDeduct: fmtE(kvAnteil),
               pv: fmtE(p.sv.pv),
               total: fmtE(total)
@@ -190,7 +198,7 @@ function buildZvEGroup(yc: YearComputation): StepGroup {
         }
       },
       {
-        label: '0.6',
+        label: '0.7',
         titleKey: 'calculation.steps.spenden.title',
         legalBasisKey: 'calculation.steps.spenden.legalBasis',
         ...pull((r) => r.generalSpecialExpensesDeduction),
@@ -223,23 +231,36 @@ function buildSozialabgabenGroup(yc: YearComputation): StepGroup {
   const buildDetails = (builder: (c: (typeof cells)[number]) => string) => buildCellDetails(cells, builder);
   const fmtE = (n: number) => euroFmt.format(Math.round(n));
   const fmtPct = (n: number) => `${n.toFixed(2).replace('.', ',')} %`;
+  const fmtMonths = (days: number) =>
+    new Intl.NumberFormat(locale.value === 'zh' ? 'zh-CN' : 'de-DE', {
+      minimumFractionDigits: Number.isInteger(days / 30) ? 0 : 1,
+      maximumFractionDigits: 2
+    }).format(days / 30);
 
   function describeKv(p: PersonYearResult): string {
-    const months = p.sv.selfPaidHealthInsuranceMonths;
-    const base = p.sv.selfPaidHealthInsuranceMonthlyBase;
-    const gross = p.sv.selfPaidHealthInsuranceMonthlyGross;
-    if (months > 0 && base > 0) {
-      const rate = (p.sv.kvSelfPaidAfterAlg / (base * months)) * 100;
-      const monthlySelfPay = p.sv.kvSelfPaidAfterAlg / months;
+    const days = p.sv.selfPaidHealthInsuranceDays;
+    const segments = p.income.selfPaidHealthInsuranceSegments;
+    const weightedBase = segments.reduce((sum, segment) => sum + segment.monthlyAssessment * (segment.contributionDays / 30), 0);
+    if (days > 0 && weightedBase > 0) {
+      const rate = (p.sv.kvSelfPaidUnemployed / weightedBase) * 100;
+      const segmentLines = segments
+        .map((segment) => {
+          const phase = t(
+            segment.phase === 'ruhezeit'
+              ? 'calculation.popover.selfPaidPhaseRuhezeit'
+              : 'calculation.popover.selfPaidPhasePostAlg'
+          );
+          const monthly = segment.monthlyAssessment * (rate / 100);
+          return `${phase}: ${fmtE(segment.monthlyIncomeBeforeLimits)} → ${fmtE(segment.monthlyAssessment)} × ${fmtPct(rate)} = ${fmtE(monthly)}/Monat; ${segment.contributionDays} Tage = ${fmtE(monthly * (segment.contributionDays / 30))}`;
+        })
+        .join('\n');
       return tList('calculation.popover.kv.detailWithSelfPay', {
         employment: fmtE(p.sv.kvEmployment),
-        gross: fmtE(gross),
-        bbg: fmtE(BBG_KV_PV_MONTHLY_2026),
-        base: fmtE(base),
-        months,
+        days,
+        months: fmtMonths(days),
         rate: fmtPct(rate),
-        monthlySelfPay: fmtE(monthlySelfPay),
-        selfPay: fmtE(p.sv.kvSelfPaidAfterAlg),
+        segments: segmentLines,
+        selfPay: fmtE(p.sv.kvSelfPaidUnemployed),
         total: fmtE(p.sv.kv)
       });
     }
@@ -250,21 +271,29 @@ function buildSozialabgabenGroup(yc: YearComputation): StepGroup {
   }
 
   function describePv(p: PersonYearResult): string {
-    const months = p.sv.selfPaidHealthInsuranceMonths;
-    const base = p.sv.selfPaidHealthInsuranceMonthlyBase;
-    const gross = p.sv.selfPaidHealthInsuranceMonthlyGross;
-    if (months > 0 && base > 0) {
-      const rate = (p.sv.pvSelfPaidAfterAlg / (base * months)) * 100;
-      const monthlySelfPay = p.sv.pvSelfPaidAfterAlg / months;
+    const days = p.sv.selfPaidHealthInsuranceDays;
+    const segments = p.income.selfPaidHealthInsuranceSegments;
+    const weightedBase = segments.reduce((sum, segment) => sum + segment.monthlyAssessment * (segment.contributionDays / 30), 0);
+    if (days > 0 && weightedBase > 0) {
+      const rate = (p.sv.pvSelfPaidUnemployed / weightedBase) * 100;
+      const segmentLines = segments
+        .map((segment) => {
+          const phase = t(
+            segment.phase === 'ruhezeit'
+              ? 'calculation.popover.selfPaidPhaseRuhezeit'
+              : 'calculation.popover.selfPaidPhasePostAlg'
+          );
+          const monthly = segment.monthlyAssessment * (rate / 100);
+          return `${phase}: ${fmtE(segment.monthlyIncomeBeforeLimits)} → ${fmtE(segment.monthlyAssessment)} × ${fmtPct(rate)} = ${fmtE(monthly)}/Monat; ${segment.contributionDays} Tage = ${fmtE(monthly * (segment.contributionDays / 30))}`;
+        })
+        .join('\n');
       return tList('calculation.popover.pv.detailWithSelfPay', {
         employment: fmtE(p.sv.pvEmployment),
-        gross: fmtE(gross),
-        bbg: fmtE(BBG_KV_PV_MONTHLY_2026),
-        base: fmtE(base),
-        months,
+        days,
+        months: fmtMonths(days),
         rate: fmtPct(rate),
-        monthlySelfPay: fmtE(monthlySelfPay),
-        selfPay: fmtE(p.sv.pvSelfPaidAfterAlg),
+        segments: segmentLines,
+        selfPay: fmtE(p.sv.pvSelfPaidUnemployed),
         total: fmtE(p.sv.pv)
       });
     }
@@ -738,49 +767,24 @@ function buildEstGroup(yc: YearComputation): StepGroup {
 function buildNettoGroup(yc: YearComputation): StepGroup {
   const fmtE = (n: number) => euroFmt.format(Math.round(n));
 
-  type PersonNetto = {
-    brutto: number;
-    abfindung: number;
-    alg: number;
-    vuv: number;
-    kindergeld: number;
-    sv: number;
-    steuer: number;
-    spenden: number;
-    netto: number;
-  };
-
-  function compute(p: PersonYearResult, tax: PersonTaxResult): PersonNetto {
-    const brutto = p.grossWages;
-    const abfindung = p.income.severance;
-    const alg = p.income.unemploymentBenefit;
-    const vuv = p.rentalIncomeNet;
-    const kindergeld = tax.childBenefitShare;
-    const sv = p.sv.kv + p.sv.pv + p.sv.rv + p.sv.alv;
-    const steuer = tax.assessedIncomeTax + tax.soli + tax.kirchensteuer;
-    const spenden = p.donationDeduction;
-    const netto = brutto + abfindung + alg + vuv + kindergeld - sv - steuer - spenden;
-    return { brutto, abfindung, alg, vuv, kindergeld, sv, steuer, spenden, netto };
-  }
-
   const data = {
     liegen: {
-      user: compute(yc.stayUnemployed.user, yc.stayUnemployed.userTax),
-      spouse: compute(yc.stayUnemployed.spouse, yc.stayUnemployed.spouseTax)
+      user: calcPersonCashflow(yc.stayUnemployed.user, yc.stayUnemployed.userTax),
+      spouse: calcPersonCashflow(yc.stayUnemployed.spouse, yc.stayUnemployed.spouseTax)
     },
     neue: {
-      user: compute(yc.newJob.user, yc.newJob.userTax),
-      spouse: compute(yc.newJob.spouse, yc.newJob.spouseTax)
+      user: calcPersonCashflow(yc.newJob.user, yc.newJob.userTax),
+      spouse: calcPersonCashflow(yc.newJob.spouse, yc.newJob.spouseTax)
     }
   };
 
-  const pull = (sel: (n: PersonNetto) => number) => ({
+  const pull = (sel: (n: PersonCashflowBreakdown) => number) => ({
     liegen: { user: sel(data.liegen.user), spouse: sel(data.liegen.spouse) },
     neue: { user: sel(data.neue.user), spouse: sel(data.neue.spouse) }
   });
 
   const cells = (['liegen', 'neue'] as const).flatMap((s) => (['user', 'spouse'] as const).map((c) => ({ scenario: s, cell: c, n: data[s][c] })));
-  function detailsFor(builder: (n: PersonNetto) => string) {
+  function detailsFor(builder: (n: PersonCashflowBreakdown) => string) {
     return buildCellDetails(cells, (c) => builder(c.n));
   }
 
@@ -792,7 +796,7 @@ function buildNettoGroup(yc: YearComputation): StepGroup {
         label: '3.1',
         titleKey: 'calculation.steps.bruttoeinnahmen.title',
         legalBasisKey: 'calculation.steps.bruttoeinnahmen.legalBasis',
-        ...pull((n) => n.brutto + n.abfindung + n.alg + n.vuv + n.kindergeld),
+        ...pull((n) => n.brutto + n.abfindung + n.alg + n.vuv + n.other + n.kindergeld),
         isDeduction: false,
         popover: {
           formula: tList('calculation.popover.bruttoeinnahmen.formula'),
@@ -802,8 +806,9 @@ function buildNettoGroup(yc: YearComputation): StepGroup {
               abfindung: fmtE(n.abfindung),
               alg: fmtE(n.alg),
               vuv: fmtE(n.vuv),
+              other: fmtE(n.other),
               kindergeld: fmtE(n.kindergeld),
-              sum: fmtE(n.brutto + n.abfindung + n.alg + n.vuv + n.kindergeld)
+              sum: fmtE(n.brutto + n.abfindung + n.alg + n.vuv + n.other + n.kindergeld)
             })
           )
         }
@@ -842,7 +847,7 @@ function buildNettoGroup(yc: YearComputation): StepGroup {
       popover: {
         formula: tList('calculation.popover.nettoEinkommen.formula'),
         details: detailsFor((n) => {
-          const zufluesse = n.brutto + n.abfindung + n.alg + n.vuv + n.kindergeld;
+          const zufluesse = n.brutto + n.abfindung + n.alg + n.vuv + n.other + n.kindergeld;
           const abfluesse = n.sv + n.steuer + n.spenden;
           return tList('calculation.popover.nettoEinkommen.detail', {
             zufluesse: fmtE(zufluesse),
@@ -850,6 +855,7 @@ function buildNettoGroup(yc: YearComputation): StepGroup {
             abfindung: fmtE(n.abfindung),
             alg: fmtE(n.alg),
             vuv: fmtE(n.vuv),
+            other: fmtE(n.other),
             kindergeld: fmtE(n.kindergeld),
             abfluesse: fmtE(abfluesse),
             sv: fmtE(n.sv),
@@ -882,6 +888,7 @@ interface ScenarioYearTotals {
   abfindung: number;
   alg: number;
   vuv: number;
+  other: number;
   kindergeld: number;
   sv: number;
   steuer: number;
@@ -902,23 +909,14 @@ function aggregateScenario(
   rows: Array<{ user: PersonYearResult; userTax: PersonTaxResult; spouse: PersonYearResult; spouseTax: PersonTaxResult; year: number }>
 ): ScenarioTotals {
   const perYear = rows.map((r) => {
-    const sumPerson = (p: PersonYearResult, t: PersonTaxResult) => ({
-      brutto: p.grossWages,
-      abfindung: p.income.severance,
-      alg: p.income.unemploymentBenefit,
-      vuv: p.rentalIncomeNet,
-      kindergeld: t.childBenefitShare,
-      sv: p.sv.kv + p.sv.pv + p.sv.rv + p.sv.alv,
-      steuer: t.assessedIncomeTax + t.soli + t.kirchensteuer,
-      spenden: p.donationDeduction
-    });
-    const a = sumPerson(r.user, r.userTax);
-    const b = sumPerson(r.spouse, r.spouseTax);
+    const a = calcPersonCashflow(r.user, r.userTax);
+    const b = calcPersonCashflow(r.spouse, r.spouseTax);
     const yearTotals: ScenarioYearTotals = {
       brutto: a.brutto + b.brutto,
       abfindung: a.abfindung + b.abfindung,
       alg: a.alg + b.alg,
       vuv: a.vuv + b.vuv,
+      other: a.other + b.other,
       kindergeld: a.kindergeld + b.kindergeld,
       sv: a.sv + b.sv,
       steuer: a.steuer + b.steuer,
@@ -930,19 +928,21 @@ function aggregateScenario(
       yearTotals.abfindung +
       yearTotals.alg +
       yearTotals.vuv +
+      yearTotals.other +
       yearTotals.kindergeld -
       yearTotals.sv -
       yearTotals.steuer -
       yearTotals.spenden;
     return { year: r.year, ...yearTotals };
   });
-  const zero: ScenarioYearTotals = { brutto: 0, abfindung: 0, alg: 0, vuv: 0, kindergeld: 0, sv: 0, steuer: 0, spenden: 0, netto: 0 };
+  const zero: ScenarioYearTotals = { brutto: 0, abfindung: 0, alg: 0, vuv: 0, other: 0, kindergeld: 0, sv: 0, steuer: 0, spenden: 0, netto: 0 };
   const sum = perYear.reduce<ScenarioYearTotals>(
     (acc, y) => ({
       brutto: acc.brutto + y.brutto,
       abfindung: acc.abfindung + y.abfindung,
       alg: acc.alg + y.alg,
       vuv: acc.vuv + y.vuv,
+      other: acc.other + y.other,
       kindergeld: acc.kindergeld + y.kindergeld,
       sv: acc.sv + y.sv,
       steuer: acc.steuer + y.steuer,
@@ -1089,15 +1089,27 @@ const veranlagungLabel = computed(() => {
 
         <div class="flex flex-wrap gap-x-4 gap-y-3 items-end flex-1 lg:justify-start">
           <div class="flex flex-col gap-1 w-55">
-            <label for="newJobStartDate" class="text-xs text-surface-700 dark:text-surface-300">
-              {{ t('calculation.sliders.newJobStartDate') }}
-            </label>
+            <div class="flex items-center gap-1.5">
+              <label for="newJobStartDate" class="text-xs text-surface-700 dark:text-surface-300">
+                {{ t('calculation.sliders.newJobStartDate') }}
+              </label>
+              <button
+                v-tooltip.right="{
+                  value: newJobStartDateTooltip,
+                  escape: false,
+                  class: 'tax-class-tooltip',
+                  showDelay: 150
+                }"
+                type="button"
+                class="pi pi-info-circle cursor-help border-0 bg-transparent p-0 text-xs text-primary-600"
+                :aria-label="t('calculation.sliders.newJobStartDateAriaLabel')"
+              ></button>
+            </div>
             <DatePicker
               id="newJobStartDate"
               v-model="newJobStartProxy"
               input-id="newJobStartDate"
-              view="month"
-              :date-format="monthPickerFormat"
+              :date-format="datePickerFormat"
               :min-date="minNewJobDate"
               :max-date="maxNewJobDate"
               :disabled="hasNewJobFixed"
@@ -1108,9 +1120,22 @@ const veranlagungLabel = computed(() => {
           </div>
 
           <div class="flex flex-col gap-1 w-55">
-            <label for="monthlyGrossNewJob" class="text-xs text-surface-700 dark:text-surface-300">
-              {{ t('calculation.sliders.monthlyGrossNewJob') }}
-            </label>
+            <div class="flex items-center gap-1.5">
+              <label for="monthlyGrossNewJob" class="text-xs text-surface-700 dark:text-surface-300">
+                {{ t('calculation.sliders.monthlyGrossNewJob') }}
+              </label>
+              <button
+                v-tooltip.right="{
+                  value: monthlyGrossNewJobTooltip,
+                  escape: false,
+                  class: 'tax-class-tooltip',
+                  showDelay: 150
+                }"
+                type="button"
+                class="pi pi-info-circle cursor-help border-0 bg-transparent p-0 text-xs text-primary-600"
+                :aria-label="t('calculation.sliders.monthlyGrossNewJobAriaLabel')"
+              ></button>
+            </div>
             <Select
               id="monthlyGrossNewJob"
               v-model="monthlyGrossNewJob"

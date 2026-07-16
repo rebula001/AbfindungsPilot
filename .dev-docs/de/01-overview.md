@@ -56,7 +56,7 @@ Die **Veranlagungsart** kann der Nutzer in der `CalculationView` umschalten (au�
 - Keine Steuererklärung erzeugen - nur Vorausschau / Vergleich
 - Keine **asymmetrische KFB-Übertragung** (§ 32 Abs. 6 EStG): immer hälftige Aufteilung; das UI-Feld `childAllowance` ist informatorisch
 - Kein **Lohnsteuer-Vorabzug** modelliert - nur Jahres-ESt
-- **GKV/PV-Selbstzahlung nach ALG-I-Ende** wird als konservative Näherung modelliert, aber kein Krankenkassen-Bescheid, keine Mindestbemessung, kein Bürgergeld
+- **GKV/PV-Selbstzahlung** in §-158-Ruhezeit und nach ALG-I-Ende wird mit BKK-firmus-2026-Sätzen, Mindestbemessung und laufenden Einnahmen geschätzt; sie ersetzt keinen Krankenkassen-Bescheid und deckt u. a. Bürgergeld, Ehegatteneinkommensprüfung und Sonderfälle nicht ab
 - Keine **PKV-BA-Zuschüsse** während ALG-Bezug abgezogen (konservativ -> leichte Überschätzung der PKV-Kosten im Liegenbleiben-Szenario)
 - Keine gemischten **Kirchensteuer-Ehen**; im Familie-Modus gilt ein gemeinsamer Kirchensteuerstatus
 - Keine **Riester / Rürup**-Optimierung

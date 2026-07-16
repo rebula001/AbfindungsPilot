@@ -105,7 +105,7 @@ JSON reicht **nicht**, wenn sich die rechtliche Struktur aendert, zum Beispiel:
 - § 34 Fuenftelregelung wird strukturell geaendert oder abgeschafft.
 - Soli/Kirchensteuer-Bemessungsgrundlage nach § 51a aendert sich.
 - ALG-I-Anspruchsdauer oder Leistungslogik wird anders modelliert.
-- GKV/PV-Selbstzahlerphase braucht Mindestbemessung, Krankenkassenbescheid oder weitere Sonderfaelle.
+- GKV/PV-Selbstzahlerphase braucht eine geänderte Mindestbemessung, BBG, BKK-firmus-Sätze, Familienversicherungsgrenze oder zusätzliche Sonderfalllogik.
 - Es soll nicht mehr ein aktives Prognose-Set gelten, sondern echte Berechnung je Steuerjahr mit unterschiedlichen Parametern innerhalb derselben Zwei-Jahres-Ansicht.
 
 In diesen Faellen zuerst Engine, UI und Audit-Doku gezielt erweitern, danach erst die JSON-Werte aktualisieren.

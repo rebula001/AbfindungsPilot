@@ -1,6 +1,6 @@
 # 03 - 计算引擎
 
-> **30 秒了解：** `computeYear(input)` 在每个税年内对两个场景（`stayUnemployed`、`newJob`）和两个人各算一遍。现在覆盖工资/ALG/Abfindung、ALG-I 后继续失业时的 GKV/PV 自付、Vorsorgeaufwendungen、捐款或 Sonderausgaben-Pauschbetrag、§ 24b、§§ 32a/32b/34 EStG、KFB/Kindergeld、Soli 和 Kirchensteuer。当前年度参数位于 `frontend/src/tax-parameters/*.json`；`constants.ts` 只是兼容旧导出名的兼容层。
+> **30 秒了解：** `computeYear(input)` 在每个税年内对两个场景（`stayUnemployed`、`newJob`）和两个人各算一遍。现在覆盖工资/ALG/Abfindung、§158 Ruhezeit 与 ALG-I 结束后的 GKV/PV 自付、Vorsorgeaufwendungen、捐款或 Sonderausgaben-Pauschbetrag、§ 24b、§§ 32a/32b/34 EStG、KFB/Kindergeld、Soli 和 Kirchensteuer。当前年度参数位于 `frontend/src/tax-parameters/*.json`；`constants.ts` 只是兼容旧导出名的兼容层。
 
 ## 源文件
 
@@ -64,19 +64,20 @@ computeYear(input)
 
 | 阶段        | 时间区间                                                                                             | 收入 / 作用                         |
 | ----------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 旧工作      | `[年初 ... unemploymentDate)`                                                                        | `monthlyGrossOldJob x 月数`         |
-| ALG I       | `[algStartDate ... min(algEnd, newJobStart, 年末))`                                                  | `monthlyUnemploymentBenefit x 月数` |
-| 新工作      | `[newJobStartDate ... 年末)`                                                                         | `monthlyGrossNewJob x 月数`         |
-| GKV/PV 自付 | `[max(unemploymentDate, ALG 结束, Abfindung 次月) ... min(newJobStart, Abfindung 覆盖期结束, 年末))` | 只算 KV/PV 自付，不产生 RV/ALV      |
+| 旧工作      | `[年初 ... unemploymentDate)`                                                                        | 用户输入的毛工资合计；社保按实际 SV-Tage |
+| ALG I       | `[algStartDate ... min(algEnd, newJobStart, 年末))`                                                  | 日额 × 实际给付天数                 |
+| 新工作      | `[newJobStartDate ... 年末)`                                                                         | 完整月 + 首个部分月按日历日折算     |
+| GKV/PV 自付 | §158 Ruhezeit，以及 ALG I 结束后至新工作/Familienversicherung 生效前 | 只算 KV/PV 自付，不产生 RV/ALV |
 
 特殊情况：
 
-- **Sperrzeit / Ruhezeit (§§ 158/159 SGB III)：** Adapter 设置 `algStartDate > unemploymentDate`；这段没有 ALG。
-- **Sperrzeit** 同时缩短 `unemploymentBenefitDuration`；Ruhezeit 只推迟开始。
+- **正式起付日期：** `algStartDate` 直接来自 BA 通知书，App 不会再次叠加 Sperrzeit / Ruhezeit。
+- **Sperrzeit / Ruhezeit (§§ 158/159 SGB III)：** 两项分别使用一个 Range DatePicker，允许相互重叠。Sperrzeit 减少 `unemploymentBenefitDurationDays`；Ruhezeit 不减少。
+- **Ruhezeit 与医保：** 输入的 §158 Ruhezeit 期间没有 BA 强制医保，因此作为简化自付期计算；同时存在 Sperrzeit 不改变这一点。
 - **ALG-I Anspruchsdauer (§ 147 SGB III)：** Adapter 根据年龄和 `alvInsuranceMonthsLast5Years` 推导，保险月份是累计月份，不要求连续。
-- **没有 ALV 义务 / 没有 ALV 缴费：** `monthlyUnemploymentBenefit = 0` 且 `unemploymentBenefitDuration = 0`（见 `isAlvSubject`，§ 142 SGB III）。
+- **没有 ALV 义务 / 没有 ALV 缴费：** `dailyUnemploymentBenefit = 0` 且 `unemploymentBenefitDurationDays = 0`（见 `isAlvSubject`，§ 142 SGB III）。
 - **Abfindung** 只在 `severancePaymentDate.getFullYear() === year` 的年份计入。
-- **失业前最后月毛工资：** 如果 UI 字段为 0，Adapter 用 `oldEmployerIncomeCurrentYear / 已工作月份数`。例：2026-08-01 开始失业 -> Jan-Jul 共 7 个月。
+- **失业前最后月毛工资：** 如果 UI 字段为 0，Adapter 用 `oldEmployerIncomeCurrentYear / 等效 SV 月数`。例：2026-08-08 开始失业 -> 217 个 SV-Tage / 30。
 - **日期存储：** UI 用本地 `YYYY-MM-DD` 存纯日期，避免 `toISOString()` 的 UTC 转换把 8 月 1 日误读成前一天。
 
 `spouse.personKey === 'spouse'` -> 当前 UI 下配偶不算 Abfindung、不算新工作、不单独算 ALG。
@@ -113,27 +114,37 @@ PV-AN 由 `calcPvRateAn(stamm)` 计算：
 
 App 只有年龄，没有出生月份；所以 PV 的生日月份规则是全年近似。
 
-### ALG-I 结束后的 GKV/PV 自付
+### 无 BA 强制医保期间的 GKV/PV 自付
 
-如果用户 ALG I 结束后仍失业，并且 Abfindung 根据 § 10 Abs. 1 S. 4 SGB V 阻断免费 Familienversicherung，`calcPersonIncome()` 会生成 `selfPaidHealthInsuranceSegment`。
+`calcPersonIncome()` 在以下情况生成 `selfPaidHealthInsuranceSegment`：
 
-月份：
+- 输入的 §158 Ruhezeit；
+- ALG I 结束后继续失业，且不存在 Familienversicherung，或 Abfindung/持续收入阻止 Familienversicherung。
+
+缴费基数按阶段分开：
 
 ```text
-Abfindung 覆盖月数 = ceil(Abfindung / 失业前最后月毛工资)
-开始 = max(unemploymentDate, ALG 结束, Abfindung 发放后的下个月)
-结束 = min(newJobStart, 覆盖期结束, 年末)
+当前持续收入 = max(0, 本人 V&V / 12) + 其他医保应计收入 / 月
+
+未遵守正常解约通知期的 Ruhezeit：
+  医保应计收入 = 最后月毛工资 + 当前持续收入
+
+ALG I 结束后：
+  医保应计收入 = 当前持续收入
+  （不会重新使用旧工作的最后月工资）
 ```
 
 缴费：
 
 ```text
-Bemessungsgrundlage = min(失业前最后月毛工资, BBG_KV/PV)
-KV 自付 = Bemessungsgrundlage x (14,0 % ermaessigter Satz + Zusatzbeitrag) x 月数
-PV 自付 = Bemessungsgrundlage x PV-Mitgliedssatz x 月数
+Bemessungsgrundlage = min(BBG_KV/PV, max(最低核算基数, 医保应计收入))
+KV 自付 = Bemessungsgrundlage x (14,0 % + BKK firmus Zusatzbeitrag 2,18 %) x 缴费天数 / 30
+PV 自付 = Bemessungsgrundlage x PV-Mitgliedssatz x 缴费天数 / 30
 ```
 
-这段自付不会自动产生 RV/ALV 强制缴费。前端 Popover 会显示：最后月毛工资、BBG、Bemessungsgrundlage、每月自付额，以及 `每月自付 x 月数 = 合计`。
+2026 年最低核算基数为 1,318.33 欧元，KV/PV-BBG 为 5,812.50 欧元。ALG I 结束后，Abfindung 只用于辅助估算 Familienversicherung 被阻止多久（`Abfindung / 最后日工资`）。如果用户单身、配偶为 PKV，或者当前持续收入超过普通 Familienversicherung 收入界限，自付会继续到新工作开始或模型年度结束。
+
+根据 § 223 SGB V，完整日历月按 30 个缴费日，部分月按实际日历日；新工作开始当天停止自付。这段自付不会自动产生 RV/ALV 强制缴费。
 
 ### PKV 路径 (`kvKind === 'pkv'`)
 
@@ -149,7 +160,7 @@ RV-Basis = min(RV-AN, VORSORGE_BASIS_HOECHSTBETRAG_2026)
 GKV:
   Vorsorge = RV-Basis
             + 就业期间 KV x 96 %
-            + ALG-I 后 KV 自付 x 100 %
+            + 无 BA 强制医保期间 KV 自付 x 100 %
             + PV x 100 %
 
 PKV:
@@ -157,7 +168,7 @@ PKV:
 ```
 
 - GKV 就业期间有 Krankengeld Anspruch，所以 KV 只有 96 % 可抵扣（§ 10 Abs. 1 Nr. 3 Satz 4 EStG）。
-- ALG-I 后 GKV 自付使用无 Krankengeld Anspruch 的 ermäßigter Satz，因此按 100 % 计入。
+- 无 BA 强制医保期间的 GKV 自付使用无 Krankengeld Anspruch 的 ermäßigter Satz，因此按 100 % 计入。
 - ALV 不作为 Sonderausgabe 抵扣。
 
 ## 步骤 4：捐款与 Sonderausgaben-Pauschbetrag
@@ -326,7 +337,7 @@ Kirchensteuer 也使用 § 51a 基数：含 KFB 的 ESt，不含 Kindergeld 加�
 1. 不支持 KFB/BEA 非对称转移。
 2. Single + children 已支持 § 24b，但不覆盖所有分居/转移细节。
 3. ALG-I 期间 BA 对 PKV 的补贴未扣。
-4. ALG-I 结束后的 GKV/PV 自付是估算；Krankenkasse Bescheid、最低缴费基数、Bürgergeld、特殊家庭保险边界不覆盖。
+4. GKV/PV 自付采用 BKK firmus 2026 简化模型并包含最低基数；Krankenkasse Bescheid、配偶收入审查、Minijob 特殊界限、Bürgergeld 和其他特殊情况不覆盖。
 5. 不算月度 Lohnsteuer 预扣，只算年度 ESt。
 6. Kirchensteuer Kappung、besonderes Kirchgeld、夫妻一方缴 Kirchensteuer 不建模。
 7. Midijob/Minijob、Kapitalerträge、Riester/Rürup、V&V 详细 Werbungskosten/AfA 不建模。

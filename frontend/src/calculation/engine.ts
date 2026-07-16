@@ -5,9 +5,7 @@ import {
   ARBEITNEHMER_PAUSCHBETRAG,
   BBG_KV_PV_MONTHLY_2026,
   BBG_RV_ALV_MONTHLY_2026,
-  ALLGEMEINER_KV_RATE,
-  ERMAESSIGTER_KV_RATE,
-  PV_RATE_TOTAL_WITH_CHILD,
+  FAMILY_INSURANCE_INCOME_LIMIT_MONTHLY_2026,
   PV_RATE_AN_WITH_CHILD,
   PV_RATE_AN_WITH_CHILD_SACHSEN,
   PV_CHILDLESS_SURCHARGE_RATE,
@@ -43,7 +41,9 @@ import {
   SOLI_MILDERUNGSZONE_RATE,
   kirchensteuerRate
 } from './constants';
+import { calcBkkFirmusVoluntaryMonthly, calcVoluntaryMonthlyAssessment } from './voluntaryHealthInsurance';
 import type {
+  PersonCashflowBreakdown,
   PersonProfile,
   PersonIncomeData,
   ScenarioOverride,
@@ -67,12 +67,68 @@ function fullMonthsBetween(start: Date, end: Date): number {
 }
 
 /** 在日期上加 n 个月（保持每月 1 号） */
-function addMonths(date: Date, n: number): Date {
-  return new Date(date.getFullYear(), date.getMonth() + n, 1);
+function addCalendarDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
 function firstDayOfNextMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth() + 1, 1);
+}
+
+function calendarDaysBetween(start: Date, end: Date): number {
+  const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const endUtc = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  return Math.max(0, Math.round((endUtc - startUtc) / 86_400_000));
+}
+
+function daysInCalendarMonth(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+}
+
+/**
+ * § 154 SGB III:
+ * - vollständiger Kalendermonat = 30 Leistungstage
+ * - Teilmonat = tatsächliche anspruchsberechtigte Kalendertage
+ *
+ * Das Intervall ist halb-offen [start, end), z. B. 05.08.–01.09. = 27 Tage.
+ */
+function algPaymentDaysBetween(start: Date, end: Date): number {
+  if (end <= start) return 0;
+
+  let cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  let paymentDays = 0;
+
+  while (cursor < end) {
+    const nextMonth = firstDayOfNextMonth(cursor);
+    const segmentEnd = end < nextMonth ? end : nextMonth;
+    const isFullCalendarMonth = cursor.getDate() === 1 && segmentEnd.getTime() === nextMonth.getTime();
+    paymentDays += isFullCalendarMonth ? 30 : calendarDaysBetween(cursor, segmentEnd);
+    cursor = segmentEnd;
+  }
+
+  return paymentDays;
+}
+
+/**
+ * § 223 Abs. 1–2 SGB V:
+ * Beiträge entstehen für jeden Mitgliedschaftstag；ein voller Monat zählt mit
+ * 30 Tagen, ein Teilmonat mit den tatsächlichen Kalendertagen.
+ */
+function healthInsuranceContributionDaysBetween(start: Date, end: Date): number {
+  if (end <= start) return 0;
+
+  let cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  let contributionDays = 0;
+
+  while (cursor < end) {
+    const nextMonth = firstDayOfNextMonth(cursor);
+    const segmentEnd = end < nextMonth ? end : nextMonth;
+    const isFullCalendarMonth = cursor.getDate() === 1 && segmentEnd.getTime() === nextMonth.getTime();
+    contributionDays += isFullCalendarMonth ? 30 : calendarDaysBetween(cursor, segmentEnd);
+    cursor = segmentEnd;
+  }
+
+  return contributionDays;
 }
 
 function maxDate(...dates: Date[]): Date {
@@ -101,30 +157,80 @@ function buildSelfPaidHealthInsuranceSegments(
   newJobStartRaw: Date | null,
   yearEnd: Date
 ): SelfPaidHealthInsuranceSegment[] {
-  if (person.personKey !== 'user' || !person.unemploymentDate || person.severance <= 0 || person.lastMonthlyGrossBeforeUnemployment <= 0) {
+  if (person.personKey !== 'user' || !person.unemploymentDate) {
     return [];
   }
 
-  const severanceMonths = Math.ceil(person.severance / person.lastMonthlyGrossBeforeUnemployment);
+  const segments: SelfPaidHealthInsuranceSegment[] = [];
+  const currentMonthlyIncome =
+    Math.max(0, person.rentalIncome) / 12 + Math.max(0, person.otherContributoryHealthInsuranceIncomeMonthly);
+
+  const addSegment = (
+    phase: SelfPaidHealthInsuranceSegment['phase'],
+    startRaw: Date,
+    endRaw: Date,
+    monthlyIncomeBeforeLimits: number
+  ) => {
+    const start = clampToYear(startRaw, year, true);
+    const end = clampToYear(endRaw, year, false);
+    const contributionDays = healthInsuranceContributionDaysBetween(start, end);
+    if (contributionDays <= 0) return;
+    const relevantIncome = Math.max(0, monthlyIncomeBeforeLimits);
+    segments.push({
+      kind: 'uninsuredUnemployed',
+      phase,
+      monthlyIncomeBeforeLimits: relevantIncome,
+      monthlyAssessment: calcVoluntaryMonthlyAssessment(relevantIncome),
+      contributionDays
+    });
+  };
+
+  // § 158-Ruhezeit：keine Pflichtversicherung über die BA. Eine gleichzeitig
+  // laufende Sperrzeit ändert daran nichts. Nur bei nicht eingehaltener
+  // ordentlicher Kündigungsfrist wird der Lohnersatzanteil der Abfindung über
+  // das letzte Monatsentgelt in die Beitragsbasis einbezogen.
+  if (person.benefitSuspensionStartDate && person.benefitSuspensionEndDate) {
+    const ruhezeitStartRaw = maxDate(person.unemploymentDate, person.benefitSuspensionStartDate);
+    const ruhezeitEndExclusiveRaw = addCalendarDays(person.benefitSuspensionEndDate, 1);
+    const ruhezeitEndRaw = minDate(newJobStartRaw ?? yearEnd, ruhezeitEndExclusiveRaw);
+    const severanceWageReplacement =
+      !person.ordinaryEmployerNoticePeriodObserved && person.severance > 0
+        ? Math.max(0, person.lastMonthlyGrossBeforeUnemployment)
+        : 0;
+    addSegment('ruhezeit', ruhezeitStartRaw, ruhezeitEndRaw, currentMonthlyIncome + severanceWageReplacement);
+  }
+
+  // Nach ALG-I-Ende gilt das alte Monatsbrutto NICHT erneut als Beitragsbasis.
+  // Maßgeblich sind die aktuellen laufenden Einnahmen, mindestens jedoch die
+  // gesetzliche Mindestbemessungsgrundlage. Die Abfindung begrenzt hier nur den
+  // Zeitraum, in dem eine grundsätzlich mögliche Familienversicherung blockiert ist.
   const severanceCoverageStartRaw = firstDayOfNextMonth(scenario.severancePaymentDate);
-  const severanceCoverageEndRaw = addMonths(severanceCoverageStartRaw, severanceMonths);
-  const postAlgStartRaw = algCoverageEndRaw ?? person.unemploymentDate;
-  const selfPayStartRaw = maxDate(person.unemploymentDate, postAlgStartRaw, severanceCoverageStartRaw);
-  const selfPayEndRaw = minDate(newJobStartRaw ?? yearEnd, severanceCoverageEndRaw, yearEnd);
-  const selfPayStart = clampToYear(selfPayStartRaw, year, true);
-  const selfPayEnd = clampToYear(selfPayEndRaw, year, false);
-  const selfPayMonths = Math.max(0, fullMonthsBetween(selfPayStart, selfPayEnd));
+  const lastDailyWage = Math.max(0, person.lastMonthlyGrossBeforeUnemployment) / 30;
+  const familyInsuranceBlockDays =
+    person.severance > 0 && lastDailyWage > 0 ? Math.max(1, Math.round(person.severance / lastDailyWage)) : 0;
+  const severanceCoverageEndRaw = addCalendarDays(severanceCoverageStartRaw, familyInsuranceBlockDays);
+  const ruhezeitEndExclusiveRaw = person.benefitSuspensionEndDate
+    ? addCalendarDays(person.benefitSuspensionEndDate, 1)
+    : person.unemploymentDate;
+  const postAlgStartRaw = maxDate(algCoverageEndRaw ?? person.unemploymentDate, ruhezeitEndExclusiveRaw);
+  const familyInsuranceAlsoBlockedByIncome = currentMonthlyIncome > FAMILY_INSURANCE_INCOME_LIMIT_MONTHLY_2026;
+  if (!person.potentialFamilyInsurance || familyInsuranceAlsoBlockedByIncome) {
+    addSegment(
+      'postAlg',
+      maxDate(person.unemploymentDate, postAlgStartRaw),
+      minDate(newJobStartRaw ?? yearEnd, yearEnd),
+      currentMonthlyIncome
+    );
+  } else if (familyInsuranceBlockDays > 0) {
+    addSegment(
+      'postAlg',
+      maxDate(person.unemploymentDate, postAlgStartRaw, severanceCoverageStartRaw),
+      minDate(newJobStartRaw ?? yearEnd, severanceCoverageEndRaw, yearEnd),
+      currentMonthlyIncome
+    );
+  }
 
-  if (selfPayMonths <= 0) return [];
-
-  return [
-    {
-      kind: 'postAlgUnemployed',
-      monthlyGrossBeforeCap: person.lastMonthlyGrossBeforeUnemployment,
-      monthlyAssessment: Math.min(person.lastMonthlyGrossBeforeUnemployment, BBG_KV_PV_MONTHLY_2026),
-      months: selfPayMonths
-    }
-  ];
+  return segments;
 }
 
 // ---------- 收入分解（每年每人每场景） ----------
@@ -142,58 +248,106 @@ export function calcPersonIncome(person: PersonIncomeData, scenario: ScenarioOve
   const oldEndRaw = person.unemploymentDate ?? yearEnd;
   const oldEnd = clampToYear(oldEndRaw, year, false);
   const oldMonths = fullMonthsBetween(yearStart, oldEnd);
-  const oldJobWage = oldMonths * person.monthlyGrossOldJob;
+  const usesAnnualOldJobInput =
+    person.oldJobGrossAnnual !== undefined &&
+    (person.personKey === 'spouse' || !person.unemploymentDate || year === person.unemploymentDate.getFullYear());
+  const oldJobWage = usesAnnualOldJobInput ? Math.max(0, person.oldJobGrossAnnual ?? 0) : oldMonths * person.monthlyGrossOldJob;
+  const oldJobSvDays = usesAnnualOldJobInput ? Math.max(0, Math.min(360, person.oldJobSvDaysAnnual ?? 0)) : oldMonths * 30;
 
   // ---- 新工作起始日期：仅 user 适用（且仅 NEUE_ARBEIT 场景非 null） ----
   // spouse 不会有 newJobStartDate（其 personKey === 'spouse'）
   const newJobStartRaw = person.personKey === 'user' ? scenario.newJobStartDate : null;
 
   // ---- ALG I：从 algStartDate 起，到 min(algEnd, newJobStart, yearEnd) ----
-  // Sperrzeit/Ruhezeit (§ 158/159 SGB III) wird im Adapter durch Setzen von algStartDate
-  // > unemploymentDate abgebildet; während [unemploymentDate, algStartDate) gibt es kein ALG.
-  let algMonths = 0;
+  // Der erste Leistungstag kommt direkt aus dem BA-Bescheid. Sperrzeit/Ruhezeit
+  // werden nicht nochmals addiert；während [unemploymentDate, algStartDate) gibt es kein ALG.
+  let algPaymentDays = 0;
   let algCoverageEndRaw: Date | null = null;
-  if (person.unemploymentDate && person.unemploymentBenefitDuration) {
+  if (person.unemploymentDate && person.unemploymentBenefitDurationDays) {
     const algStartRaw = person.algStartDate ?? person.unemploymentDate;
-    const algMaxEnd = addMonths(algStartRaw, person.unemploymentBenefitDuration);
+    const algMaxEnd = addCalendarDays(algStartRaw, person.unemploymentBenefitDurationDays);
     algCoverageEndRaw = algMaxEnd;
     let algEndRaw = algMaxEnd;
     if (newJobStartRaw && newJobStartRaw < algEndRaw) algEndRaw = newJobStartRaw;
     const algStart = clampToYear(algStartRaw, year, true);
     const algEnd = clampToYear(algEndRaw, year, false);
-    algMonths = Math.max(0, fullMonthsBetween(algStart, algEnd));
+    algPaymentDays = algPaymentDaysBetween(algStart, algEnd);
   } else if (person.unemploymentDate) {
     algCoverageEndRaw = person.unemploymentDate;
   }
-  const unemploymentBenefit = algMonths * person.monthlyUnemploymentBenefit;
+  const unemploymentBenefit = algPaymentDays * person.dailyUnemploymentBenefit;
 
-  // ---- 新工作工资：从 newJobStartDate 到年末 ----
-  let newMonths = 0;
-  let newMonthlyGross = 0;
+  // ---- 新工作工资：完整月 + ggf. 部分首月 ----
+  // 部分月工资采用实际日历天数比例估算：
+  // Monatsbrutto × Entgelt-Kalendertage / Kalendertage des Monats.
+  // 具体 Arbeitgeber-/Tarifvertrag 可能使用其他 Teilmonatsformel。
+  const newMonthlyGross = Math.max(0, scenario.monthlyGrossNewJob);
+  let newJobWage = 0;
+  const newJobSvSegments: SvSegment[] = [];
   if (newJobStartRaw) {
     const newStart = clampToYear(newJobStartRaw, year, true);
-    newMonths = Math.max(0, fullMonthsBetween(newStart, yearEnd));
-    newMonthlyGross = scenario.monthlyGrossNewJob;
+    if (newStart < yearEnd) {
+      let fullMonthStart = newStart;
+
+      if (newStart.getDate() !== 1) {
+        const partialEnd = minDate(firstDayOfNextMonth(newStart), yearEnd);
+        const svDays = calendarDaysBetween(newStart, partialEnd);
+        const partialGross = newMonthlyGross * (svDays / daysInCalendarMonth(newStart));
+        const kvPvAssessmentLimit = BBG_KV_PV_MONTHLY_2026 * 12 * (svDays / 360);
+        const rvAlvAssessmentLimit = BBG_RV_ALV_MONTHLY_2026 * 12 * (svDays / 360);
+
+        newJobWage += partialGross;
+        newJobSvSegments.push({
+          kind: 'newJob',
+          gross: partialGross,
+          kvPvAssessmentLimit,
+          rvAlvAssessmentLimit,
+          fullMonths: 0,
+          svDays
+        });
+        fullMonthStart = partialEnd;
+      }
+
+      const fullMonths = Math.max(0, fullMonthsBetween(fullMonthStart, yearEnd));
+      if (fullMonths > 0) {
+        const gross = newMonthlyGross * fullMonths;
+        newJobWage += gross;
+        newJobSvSegments.push({
+          kind: 'newJob',
+          gross,
+          kvPvAssessmentLimit: BBG_KV_PV_MONTHLY_2026 * fullMonths,
+          rvAlvAssessmentLimit: BBG_RV_ALV_MONTHLY_2026 * fullMonths,
+          fullMonths,
+          svDays: fullMonths * 30
+        });
+      }
+    }
   }
-  const newJobWage = newMonths * newMonthlyGross;
 
   // ---- Abfindung：仅在 severancePaymentDate 落入本税年时计入本年 ----
   const severance = person.personKey === 'user' && scenario.severancePaymentDate.getFullYear() === year ? person.severance : 0;
 
   // ---- SV-Segmente：旧工作段 / 新工作段（ALG 段不计 SV-AN） ----
   const svSegments: SvSegment[] = [];
-  if (oldMonths > 0) {
-    svSegments.push({ kind: 'oldJob', monthlyGross: person.monthlyGrossOldJob, months: oldMonths });
+  if (oldJobSvDays > 0 && (oldJobWage > 0 || person.actualOldJobEmployeeContributions)) {
+    svSegments.push({
+      kind: 'oldJob',
+      gross: oldJobWage,
+      kvPvAssessmentLimit: BBG_KV_PV_MONTHLY_2026 * 12 * (oldJobSvDays / 360),
+      rvAlvAssessmentLimit: BBG_RV_ALV_MONTHLY_2026 * 12 * (oldJobSvDays / 360),
+      fullMonths: Math.floor(oldJobSvDays / 30),
+      svDays: oldJobSvDays,
+      ...(person.actualOldJobEmployeeContributions ? { actualEmployeeContributions: person.actualOldJobEmployeeContributions } : {})
+    });
   }
-  if (newMonths > 0) {
-    svSegments.push({ kind: 'newJob', monthlyGross: newMonthlyGross, months: newMonths });
-  }
+  svSegments.push(...newJobSvSegments);
 
-  // ---- Freiwillige GKV/PV nach ALG-I-Ende wegen Entlassungsentschaedigung ----
+  // ---- Freiwillige GKV/PV in Zeiten ohne BA-Pflichtversicherung ----
   // § 10 Abs. 1 S. 4 SGB V blockiert die Familienversicherung fuer die Monate,
   // in denen die Abfindung rechnerisch durch das letzte Monatsentgelt gedeckt ist.
-  // Die App modelliert daraus konservativ eine Selbstzahler-Phase nach ALG-I-Ende
-  // und vor Beginn einer neuen Arbeit. RV/ALV entstehen in dieser Phase nicht.
+  // Zusätzlich wird eine eingegebene § 158-Ruhezeit einbezogen；eine parallele
+  // Sperrzeit schafft dort keine BA-Pflichtversicherung. RV/ALV entstehen in
+  // diesen Phasen nicht.
   const selfPaidHealthInsuranceSegments = buildSelfPaidHealthInsuranceSegments(person, scenario, year, algCoverageEndRaw, newJobStartRaw, yearEnd);
 
   return {
@@ -229,21 +383,9 @@ export function calcPvRateAn(stamm: PersonProfile): number {
   return baseRate - discountChildren * PV_CHILD_DISCOUNT_RATE;
 }
 
-/** PV-Mitgliedssatz fuer Selbstzahler, ohne Arbeitgeber-/Sachsen-Aufteilung. */
-export function calcPvRateMember(stamm: PersonProfile): number {
-  const hasAnyChildren = stamm.hasChildren || stamm.childrenUnder25 > 0;
-
-  if (!hasAnyChildren) {
-    return stamm.age >= 23 ? PV_RATE_TOTAL_WITH_CHILD + PV_CHILDLESS_SURCHARGE_RATE : PV_RATE_TOTAL_WITH_CHILD;
-  }
-
-  const relevantChildrenUnder25 = Math.max(0, Math.min(stamm.childrenUnder25, PV_CHILD_DISCOUNT_MAX_CHILDREN));
-  const discountChildren = Math.max(0, relevantChildrenUnder25 - 1);
-  return PV_RATE_TOTAL_WITH_CHILD - discountChildren * PV_CHILD_DISCOUNT_RATE;
-}
-
 /**
- * 计算 SV-AN-Anteil 总额（KV/PV/RV/ALV），按月度 BBG 单独封顶。
+ * 计算 SV-AN-Anteil 总额（KV/PV/RV/ALV）。
+ * 完整月使用月度 BBG；部分月使用 Jahres-BBG × SV-Tage / 360。
  * 返回各分量及合计。
  */
 export function calcSvAnteil(
@@ -259,15 +401,11 @@ export function calcSvAnteil(
   let pvEmployment = 0;
   let rvEmployment = 0;
   let alvEmployment = 0;
-  let kvSelfPaidAfterAlg = 0;
-  let pvSelfPaidAfterAlg = 0;
-  let selfPaidHealthInsuranceMonths = 0;
-  let selfPaidHealthInsuranceMonthlyGross = 0;
-  let selfPaidHealthInsuranceMonthlyBase = 0;
+  let kvSelfPaidUnemployed = 0;
+  let pvSelfPaidUnemployed = 0;
+  let selfPaidHealthInsuranceDays = 0;
 
   const pvRate = calcPvRateAn(stamm);
-  const pvMemberRate = calcPvRateMember(stamm);
-  const selfPaidKvRate = ERMAESSIGTER_KV_RATE + Math.max(0, stamm.healthInsuranceRate - ALLGEMEINER_KV_RATE);
 
   // Bei PKV: AN zahlt feste Jahresbeiträge unabhängig vom Monatsbrutto; BBG-Logik entfällt.
   // RV/ALV bleiben unverändert (nur an Beschäftigung gekoppelt, nicht an KV-Form).
@@ -296,23 +434,36 @@ export function calcSvAnteil(
   }
 
   for (const seg of segments) {
-    const cappedKvPv = Math.min(seg.monthlyGross, BBG_KV_PV_MONTHLY_2026);
-    const cappedRvAlv = Math.min(seg.monthlyGross, BBG_RV_ALV_MONTHLY_2026);
+    if (seg.actualEmployeeContributions) {
+      const actual = seg.actualEmployeeContributions;
+      kv += actual.kv;
+      pv += actual.pv;
+      rv += actual.rv;
+      alv += actual.alv;
+      kvEmployment += actual.kv;
+      pvEmployment += actual.pv;
+      rvEmployment += actual.rv;
+      alvEmployment += actual.alv;
+      continue;
+    }
+
+    const cappedKvPv = Math.min(seg.gross, seg.kvPvAssessmentLimit);
+    const cappedRvAlv = Math.min(seg.gross, seg.rvAlvAssessmentLimit);
     if (!isPkv) {
-      const kvPart = cappedKvPv * (stamm.healthInsuranceRate / 2) * seg.months;
-      const pvPart = cappedKvPv * pvRate * seg.months;
+      const kvPart = cappedKvPv * (stamm.healthInsuranceRate / 2);
+      const pvPart = cappedKvPv * pvRate;
       kv += kvPart;
       pv += pvPart;
       kvEmployment += kvPart;
       pvEmployment += pvPart;
     }
     if (stamm.pensionInsurance) {
-      const rvPart = cappedRvAlv * RV_RATE_AN * seg.months;
+      const rvPart = cappedRvAlv * RV_RATE_AN;
       rv += rvPart;
       rvEmployment += rvPart;
     }
     if (stamm.unemploymentInsurance) {
-      const alvPart = cappedRvAlv * ALV_RATE_AN * seg.months;
+      const alvPart = cappedRvAlv * ALV_RATE_AN;
       alv += alvPart;
       alvEmployment += alvPart;
     }
@@ -320,16 +471,15 @@ export function calcSvAnteil(
 
   if (!isPkv) {
     for (const seg of selfPaidHealthInsuranceSegments) {
-      const cappedKvPv = Math.min(seg.monthlyAssessment, BBG_KV_PV_MONTHLY_2026);
-      const kvPart = cappedKvPv * selfPaidKvRate * seg.months;
-      const pvPart = cappedKvPv * pvMemberRate * seg.months;
+      const monthly = calcBkkFirmusVoluntaryMonthly(seg.monthlyIncomeBeforeLimits, stamm);
+      const equivalentMonths = seg.contributionDays / 30;
+      const kvPart = monthly.kv * equivalentMonths;
+      const pvPart = monthly.pv * equivalentMonths;
       kv += kvPart;
       pv += pvPart;
-      kvSelfPaidAfterAlg += kvPart;
-      pvSelfPaidAfterAlg += pvPart;
-      selfPaidHealthInsuranceMonths += seg.months;
-      selfPaidHealthInsuranceMonthlyGross = Math.max(selfPaidHealthInsuranceMonthlyGross, seg.monthlyGrossBeforeCap);
-      selfPaidHealthInsuranceMonthlyBase = Math.max(selfPaidHealthInsuranceMonthlyBase, cappedKvPv);
+      kvSelfPaidUnemployed += kvPart;
+      pvSelfPaidUnemployed += pvPart;
+      selfPaidHealthInsuranceDays += seg.contributionDays;
     }
   }
 
@@ -342,11 +492,9 @@ export function calcSvAnteil(
     pvEmployment,
     rvEmployment,
     alvEmployment,
-    kvSelfPaidAfterAlg,
-    pvSelfPaidAfterAlg,
-    selfPaidHealthInsuranceMonths,
-    selfPaidHealthInsuranceMonthlyGross,
-    selfPaidHealthInsuranceMonthlyBase
+    kvSelfPaidUnemployed,
+    pvSelfPaidUnemployed,
+    selfPaidHealthInsuranceDays
   };
 }
 
@@ -372,7 +520,7 @@ export function calcPensionExpenseDeduction(sv: SvBreakdown, kvKind: 'gkv' | 'pk
   const cappedRv = Math.min(sv.rv, VORSORGE_BASIS_HOECHSTBETRAG_2026);
   if (kvKind === 'gkv') {
     const employmentKvDeduction = sv.kvEmployment * (1 - VORSORGE_KV_KRANKENGELD_ABSCHLAG);
-    return cappedRv + employmentKvDeduction + sv.kvSelfPaidAfterAlg + sv.pv;
+    return cappedRv + employmentKvDeduction + sv.kvSelfPaidUnemployed + sv.pv;
   }
   return cappedRv + sv.kv + sv.pv;
 }
@@ -422,10 +570,11 @@ export function computePersonYear(stamm: PersonProfile, einkommen: PersonIncomeD
   const unemploymentBenefitForProgression = Math.max(0, income.unemploymentBenefit - unemploymentBenefitPauschbetragDeduction);
   const employmentIncome = grossWages - incomeRelatedExpenses;
   const rentalIncomeNet = income.rentalIncome;
-  // Sonstige Einkünfte (§ 22 EStG, vereinfacht netto); direkt in totalIncome.
-  const otherIncome = einkommen.otherIncome ?? 0;
+  // Weitere steuerlich bereits ermittelte Einkünfte / Verluste.
+  // Produktgrenze: Der Wert wird zugleich als vereinfachter Cashflow verwendet.
+  const otherIncomeNet = einkommen.otherIncome ?? 0;
   const singleParentRelief = calcSingleParentRelief(stamm);
-  const totalIncome = employmentIncome + rentalIncomeNet + otherIncome - singleParentRelief;
+  const totalIncome = employmentIncome + rentalIncomeNet + otherIncomeNet - singleParentRelief;
 
   const sv = calcSvAnteil(stamm, income.svSegments, income.selfPaidHealthInsuranceSegments);
   const pensionExpenseDeduction = calcPensionExpenseDeduction(sv, stamm.kvKind ?? 'gkv');
@@ -448,6 +597,7 @@ export function computePersonYear(stamm: PersonProfile, einkommen: PersonIncomeD
     unemploymentBenefitPauschbetragDeduction,
     unemploymentBenefitForProgression,
     rentalIncomeNet,
+    otherIncomeNet,
     singleParentRelief,
     totalIncome,
     sv,
@@ -458,6 +608,21 @@ export function computePersonYear(stamm: PersonProfile, einkommen: PersonIncomeD
     specialExpenses,
     zvEwithoutKFB
   };
+}
+
+/** Einheitliche vereinfachte Cashflow-Sicht für CalculationView und Diagramm. */
+export function calcPersonCashflow(p: PersonYearResult, tax: PersonTaxResult): PersonCashflowBreakdown {
+  const brutto = p.grossWages;
+  const abfindung = p.income.severance;
+  const alg = p.income.unemploymentBenefit;
+  const vuv = p.rentalIncomeNet;
+  const other = p.otherIncomeNet;
+  const kindergeld = tax.childBenefitShare;
+  const sv = p.sv.kv + p.sv.pv + p.sv.rv + p.sv.alv;
+  const steuer = tax.assessedIncomeTax + tax.soli + tax.kirchensteuer;
+  const spenden = p.donationDeduction;
+  const netto = brutto + abfindung + alg + vuv + other + kindergeld - sv - steuer - spenden;
+  return { brutto, abfindung, alg, vuv, other, kindergeld, sv, steuer, spenden, netto };
 }
 
 // ---------- Einkommensteuertarif § 32a EStG 2026 ----------

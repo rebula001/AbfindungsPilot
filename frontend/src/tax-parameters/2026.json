@@ -29,6 +29,8 @@
   },
   "socialInsurance": {
     "bbgKvPvMonthly": 5812.5,
+    "minimumVoluntaryKvAssessmentMonthly": 1318.33,
+    "familyInsuranceIncomeLimitMonthly": 565,
     "bbgRvAlvMonthly": 8450,
     "jaegYearly": 73800,
     "kvGeneralRate": 0.146,

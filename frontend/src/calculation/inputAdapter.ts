@@ -12,7 +12,7 @@
 // - Single-Modus (withSpouse=false) wird über 'nullSpouseProfile' + Null-Income abgebildet,
 //   sodass die Engine unverändert mit zwei Personen rechnen kann.
 
-import type { PersonProfile, PersonIncomeData } from '../calculation/types';
+import type { EmployeeSocialInsuranceContributions, PersonProfile, PersonIncomeData } from '../calculation/types';
 import { ALLGEMEINER_KV_RATE, TAX_PARAMETER_YEAR } from '../calculation/constants';
 import type { InsuranceKind, SocialInsuranceKind, UserInputSnapshot } from '../composables/useUserInput';
 
@@ -51,6 +51,96 @@ function deriveAlgDurationMonths(age: number, insuranceMonthsLast5Years: number)
   return 0;
 }
 
+function addCalendarDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/** Nur für die Migration alter Monats-Snapshots. */
+function addCalendarMonths(date: Date, months: number): Date {
+  const targetMonthStart = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const targetMonthEnd = new Date(targetMonthStart.getFullYear(), targetMonthStart.getMonth() + 1, 0);
+  return new Date(targetMonthStart.getFullYear(), targetMonthStart.getMonth(), Math.min(date.getDate(), targetMonthEnd.getDate()));
+}
+
+/**
+ * § 148 Abs. 1 Nr. 4 SGB III:
+ * Bei der für dieses Produkt typischen 12-Wochen-Sperrzeit wegen Arbeitsaufgabe
+ * mindert sich die Anspruchsdauer mindestens um ein Viertel. Bruchteile von Tagen
+ * werden zugunsten der arbeitslosen Person abgerundet (FW § 148).
+ */
+function deriveSperrzeitReductionDays(fullDurationDays: number, sperrzeitDays: number): number {
+  const days = Math.max(0, Math.floor(sperrzeitDays));
+  if (days === 84) return Math.max(days, Math.floor(fullDurationDays / 4));
+  return days;
+}
+
+function calendarDaysBetween(start: Date, end: Date): number {
+  const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const endUtc = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  return Math.round((endUtc - startUtc) / 86_400_000);
+}
+
+function inclusiveCalendarDays(start: Date | null, end: Date | null): number {
+  if (!start || !end || end < start) return 0;
+  return calendarDaysBetween(start, end) + 1;
+}
+
+function laterDate(...dates: Array<Date | null>): Date | null {
+  const present = dates.filter((date): date is Date => date !== null);
+  if (present.length === 0) return null;
+  return new Date(Math.max(...present.map((date) => date.getTime())));
+}
+
+function migrateLegacyPaymentStartDate(s: UserInputSnapshot, unemploymentDate: Date | null): Date | null {
+  if (!unemploymentDate) return null;
+
+  const storedSperrzeitWeeks = s.benefitReductionWeeks ?? (s.benefitReductionMonths ?? 0) * 4;
+  const legacySperrzeitPaymentStart =
+    s.hasBenefitReductionPeriod && storedSperrzeitWeeks > 0 ? addCalendarDays(unemploymentDate, Math.floor(storedSperrzeitWeeks) * 7) : null;
+  const explicitRuhezeitEnd = parseIso(s.benefitSuspensionRangeEndDate ?? null);
+  let legacyRuhezeitPaymentStart: Date | null = null;
+  if (s.hasBenefitSuspensionPeriod) {
+    legacyRuhezeitPaymentStart =
+      (explicitRuhezeitEnd ? addCalendarDays(explicitRuhezeitEnd, 1) : parseIso(s.benefitSuspensionStartDate ?? null)) ??
+      (typeof s.benefitSuspensionMonths === 'number'
+        ? addCalendarMonths(unemploymentDate, Math.max(0, s.benefitSuspensionMonths))
+        : null);
+  }
+
+  return laterDate(unemploymentDate, legacySperrzeitPaymentStart, legacyRuhezeitPaymentStart);
+}
+
+function migrateLegacySperrzeitPeriod(s: UserInputSnapshot, unemploymentDate: Date | null): { start: Date | null; end: Date | null } {
+  if (!s.hasBenefitReductionPeriod || !unemploymentDate) return { start: null, end: null };
+  const storedWeeks = s.benefitReductionWeeks ?? (s.benefitReductionMonths ?? 0) * 4;
+  const days = Math.max(0, Math.floor(storedWeeks)) * 7;
+  if (days === 0) return { start: null, end: null };
+  return {
+    start: unemploymentDate,
+    end: addCalendarDays(unemploymentDate, days - 1)
+  };
+}
+
+function migrateLegacyRuhezeitPeriod(s: UserInputSnapshot, unemploymentDate: Date | null): { start: Date | null; end: Date | null } {
+  if (!s.hasBenefitSuspensionPeriod || !unemploymentDate) return { start: null, end: null };
+
+  const explicitStart = parseIso(s.benefitSuspensionRangeStartDate ?? null);
+  const explicitEnd = parseIso(s.benefitSuspensionRangeEndDate ?? null);
+  if (explicitStart || explicitEnd) return { start: explicitStart, end: explicitEnd };
+
+  // Alte Snapshots speicherten nur den ersten Zahlungstag bzw. ganze Monate.
+  const legacyPaymentStart =
+    parseIso(s.benefitSuspensionStartDate ?? null) ??
+    (typeof s.benefitSuspensionMonths === 'number'
+      ? addCalendarMonths(unemploymentDate, Math.max(0, s.benefitSuspensionMonths))
+      : null);
+  if (!legacyPaymentStart || legacyPaymentStart <= unemploymentDate) return { start: null, end: null };
+  return {
+    start: unemploymentDate,
+    end: addCalendarDays(legacyPaymentStart, -1)
+  };
+}
+
 function parseIso(s: string | null): Date | null {
   if (!s) return null;
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
@@ -64,6 +154,29 @@ function parseIso(s: string | null): Date | null {
   }
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** 1. Januar bis zum Tag vor dem Ende: volle Monate = 30 SV-Tage, Teilmonat = tatsächliche Tage. */
+function svDaysFromYearStart(endExclusive: Date | null): number {
+  if (!endExclusive) return 360;
+  return Math.max(0, Math.min(360, endExclusive.getMonth() * 30 + endExclusive.getDate() - 1));
+}
+
+function actualEmployeeContributions(
+  enabled: boolean,
+  isPrivate: boolean,
+  kv: number,
+  pv: number,
+  rv: number,
+  alv: number
+): EmployeeSocialInsuranceContributions | undefined {
+  if (!enabled || isPrivate) return undefined;
+  return {
+    kv: Math.max(0, kv),
+    pv: Math.max(0, pv),
+    rv: Math.max(0, rv),
+    alv: Math.max(0, alv)
+  };
 }
 
 export function inputToProfileUser(s: UserInputSnapshot): PersonProfile {
@@ -142,46 +255,67 @@ export function inputToProfileSpouse(s: UserInputSnapshot): PersonProfile {
 
 export function inputToIncomeUser(s: UserInputSnapshot): PersonIncomeData {
   const unemploymentDate = parseIso(s.unemploymentDate);
-  // Bruttolohn alter Job (Jahressumme bis zum Tag vor Arbeitslosigkeit)
-  // -> durchschnittliches Monatsbrutto = Jahressumme / Anzahl gearbeiteter Monate (1-basiert).
-  // Beispiel: Arbeitslos ab 01.08.2026 -> 7 Arbeitsmonate (Jan..Jul) -> /7.
-  const monthsWorkedThisYear = unemploymentDate ? Math.max(unemploymentDate.getMonth(), 1) : 12;
-  const monthlyGrossOldJob = s.oldEmployerIncomeCurrentYear / monthsWorkedThisYear;
+  // Bruttolohn alter Job = tatsächliche Jahressumme bis zum Tag vor Arbeitslosigkeit.
+  // Für die Fallback-Schätzung werden die SV-Tage exakt berücksichtigt:
+  // z. B. arbeitslos ab 08.08. -> 7 × 30 + 7 = 217 SV-Tage.
+  const oldJobSvDaysAnnual = svDaysFromYearStart(unemploymentDate);
+  const equivalentSvMonths = oldJobSvDaysAnnual / 30;
+  const monthlyGrossOldJob = equivalentSvMonths > 0 ? s.oldEmployerIncomeCurrentYear / equivalentSvMonths : 0;
   const lastMonthlyGrossBeforeUnemployment = s.lastMonthlyGrossBeforeUnemployment > 0 ? s.lastMonthlyGrossBeforeUnemployment : monthlyGrossOldJob;
+  const actualOldJobEmployeeContributions = actualEmployeeContributions(
+    s.useActualOldJobSocialInsurance,
+    isPkv(s.healthInsurance),
+    s.oldJobHealthInsuranceEmployeeAnnual,
+    s.oldJobCareInsuranceEmployeeAnnual,
+    s.oldJobPensionInsuranceEmployeeAnnual,
+    s.oldJobUnemploymentInsuranceEmployeeAnnual
+  );
 
   const userIncomeShare = s.withSpouse ? s.sharedIncomeUserShare / 100 : 1;
   const userDonationShare = s.withSpouse ? s.sharedDonationUserShare / 100 : 1;
 
-  // § 158 SGB III Ruhezeit + § 159 SGB III Sperrzeit:
-  // Ruhezeit verschiebt nur den ALG-Beginn, ohne die Anspruchsdauer zu kürzen.
-  // Sperrzeit verschiebt den Beginn UND kürzt die Anspruchsdauer um die gleichen Monate.
-  const sperrzeitMonths = s.hasBenefitReductionPeriod ? Math.max(0, s.benefitReductionMonths) : 0;
-  const ruhezeitMonths = s.hasBenefitSuspensionPeriod ? Math.max(0, s.benefitSuspensionMonths) : 0;
-  const algShiftMonths = sperrzeitMonths + ruhezeitMonths;
-  const algStartDate =
-    unemploymentDate && algShiftMonths > 0
-      ? new Date(unemploymentDate.getFullYear(), unemploymentDate.getMonth() + algShiftMonths, unemploymentDate.getDate())
-      : unemploymentDate;
+  // Der Nutzer übernimmt den ersten ALG-I-Zahlungstag direkt aus dem BA-Bescheid.
+  // Sperrzeit/Ruhezeit beeinflussen diesen Termin nicht nochmals in der App.
+  const algStartDate = parseIso(s.unemploymentBenefitPaymentStartDate ?? null) ?? migrateLegacyPaymentStartDate(s, unemploymentDate);
+
+  const migratedSperrzeit = migrateLegacySperrzeitPeriod(s, unemploymentDate);
+  const sperrzeitStartDate = parseIso(s.benefitReductionStartDate ?? null) ?? migratedSperrzeit.start;
+  const sperrzeitEndDate = parseIso(s.benefitReductionEndDate ?? null) ?? migratedSperrzeit.end;
+  const sperrzeitDays = s.hasBenefitReductionPeriod ? inclusiveCalendarDays(sperrzeitStartDate, sperrzeitEndDate) : 0;
+  const migratedRuhezeit = migrateLegacyRuhezeitPeriod(s, unemploymentDate);
+  const benefitSuspensionStartDate = s.hasBenefitSuspensionPeriod ? migratedRuhezeit.start : null;
+  const benefitSuspensionEndDate = s.hasBenefitSuspensionPeriod ? migratedRuhezeit.end : null;
+
   const fullDuration = deriveAlgDurationMonths(s.age, s.alvInsuranceMonthsLast5Years);
-  // ALG-I-Anspruch besteht nur, wenn der User in den letzten 12 Monaten Beiträge zur ALV
-  // geleistet hat (= AN-pflichtbeitrag). 'notMandatory' (z.B. Beamte, Selbstständige) und
-  // 'employerOnly' bedeuten keinen AN-Beitrag -> kein ALG-Anspruch (§ 142 SGB III).
-  // Wir nehmen Monatsbetrag UND Anspruchsdauer beide als Engine-Result konsistent bleibt
+  const fullDurationDays = fullDuration * 30;
+  const sperrzeitReductionDays = deriveSperrzeitReductionDays(fullDurationDays, sperrzeitDays);
+  // Der Nutzer bestätigt seinen erwarteten ALG-I-Anspruch durch Eingabe des Tagessatzes.
+  // 'notMandatory' (z.B. Beamte, Selbstständige) und 'employerOnly' bedeuten hier
+  // weiterhin keinen AN-Beitrag und setzen die ALG-Werte auf 0.
+  // Wir setzen Tagesbetrag UND Anspruchsdauer gemeinsam auf 0, damit das Engine-Ergebnis konsistent bleibt
   // (kein „Cash-Loch“ mit Sperrzeit auf 0-Anspruch, keine Inkonsistenz „kein ALV gezahlt,
   // aber ALG kassiert“).
   const isAlvSubject = isSvSubject(s.unemploymentInsurance);
-  const monthlyUnemploymentBenefit = isAlvSubject ? s.unemploymentBenefitMonthly : 0;
-  const unemploymentBenefitDuration = isAlvSubject ? Math.max(0, fullDuration - sperrzeitMonths) : 0;
+  const dailyUnemploymentBenefit = isAlvSubject ? s.unemploymentBenefitDaily : 0;
+  const unemploymentBenefitDurationDays = isAlvSubject ? Math.max(0, fullDurationDays - sperrzeitReductionDays) : 0;
 
   return {
     personKey: 'user',
     monthlyGrossOldJob,
+    oldJobGrossAnnual: Math.max(0, s.oldEmployerIncomeCurrentYear),
+    oldJobSvDaysAnnual,
+    actualOldJobEmployeeContributions,
     lastMonthlyGrossBeforeUnemployment,
+    ordinaryEmployerNoticePeriodObserved: s.ordinaryEmployerNoticePeriodObserved ?? !s.hasBenefitSuspensionPeriod,
+    otherContributoryHealthInsuranceIncomeMonthly: Math.max(0, s.otherContributoryHealthInsuranceIncomeMonthly ?? 0),
+    potentialFamilyInsurance: s.withSpouse && !isPkv(s.spouseHealthInsurance),
     unemployed: !!unemploymentDate,
     unemploymentDate,
     algStartDate,
-    monthlyUnemploymentBenefit,
-    unemploymentBenefitDuration,
+    benefitSuspensionStartDate,
+    benefitSuspensionEndDate,
+    dailyUnemploymentBenefit,
+    unemploymentBenefitDurationDays,
     severance: s.severanceGross,
     rentalIncome: s.rentalIncomeYearly * userIncomeShare,
     otherIncome: s.withSpouse ? s.otherIncomeYearly * userIncomeShare : s.otherIncomeYearly,
@@ -195,12 +329,17 @@ export function inputToIncomeSpouse(s: UserInputSnapshot): PersonIncomeData {
     return {
       personKey: 'spouse',
       monthlyGrossOldJob: 0,
+      oldJobGrossAnnual: 0,
+      oldJobSvDaysAnnual: 0,
       lastMonthlyGrossBeforeUnemployment: 0,
+      ordinaryEmployerNoticePeriodObserved: true,
+      otherContributoryHealthInsuranceIncomeMonthly: 0,
+      potentialFamilyInsurance: false,
       unemployed: false,
       unemploymentDate: null,
       algStartDate: null,
-      monthlyUnemploymentBenefit: 0,
-      unemploymentBenefitDuration: 0,
+      dailyUnemploymentBenefit: 0,
+      unemploymentBenefitDurationDays: 0,
       severance: 0,
       rentalIncome: 0,
       otherIncome: 0,
@@ -211,15 +350,29 @@ export function inputToIncomeSpouse(s: UserInputSnapshot): PersonIncomeData {
 
   const userIncomeShare = s.sharedIncomeUserShare / 100;
   const userDonationShare = s.sharedDonationUserShare / 100;
+  const spouseGrossIncomeYearly = Math.max(0, s.spouseGrossIncomeYearly);
   return {
     personKey: 'spouse',
-    monthlyGrossOldJob: s.spouseGrossIncomeYearly / 12,
-    lastMonthlyGrossBeforeUnemployment: s.spouseGrossIncomeYearly / 12,
+    monthlyGrossOldJob: spouseGrossIncomeYearly / 12,
+    oldJobGrossAnnual: spouseGrossIncomeYearly,
+    oldJobSvDaysAnnual: 360,
+    actualOldJobEmployeeContributions: actualEmployeeContributions(
+      s.useActualSpouseSocialInsurance,
+      isPkv(s.spouseHealthInsurance),
+      s.spouseHealthInsuranceEmployeeAnnual,
+      s.spouseCareInsuranceEmployeeAnnual,
+      s.spousePensionInsuranceEmployeeAnnual,
+      s.spouseUnemploymentInsuranceEmployeeAnnual
+    ),
+    lastMonthlyGrossBeforeUnemployment: spouseGrossIncomeYearly / 12,
+    ordinaryEmployerNoticePeriodObserved: true,
+    otherContributoryHealthInsuranceIncomeMonthly: 0,
+    potentialFamilyInsurance: false,
     unemployed: false,
     unemploymentDate: null,
     algStartDate: null,
-    monthlyUnemploymentBenefit: 0,
-    unemploymentBenefitDuration: 0,
+    dailyUnemploymentBenefit: 0,
+    unemploymentBenefitDurationDays: 0,
     severance: 0,
     rentalIncome: s.rentalIncomeYearly * (1 - userIncomeShare),
     otherIncome: s.otherIncomeYearly * (1 - userIncomeShare),
@@ -241,7 +394,11 @@ export function deriveTaxYears(s: UserInputSnapshot): readonly number[] {
  * Slider 1: newJobStartDate-Optionen.
  * - hasNewJob=true -> nur DER vom Benutzer eingegebene Termin (kein Sweep, kein Probieren).
  *   Die Berechnung/Diagramm zeigen dann genau diese eine Variante.
- * - hasNewJob=false -> 17 Monate ab Arbeitslosigkeit als Sweep-Bereich.
+ * - hasNewJob=false -> 17 Termine als Sweep-Bereich.
+ *   Der erste Punkt ist exakt der Beginn der Arbeitslosigkeit: neue Arbeit am selben
+ *   Tag bedeutet 0 Tage ALG I.
+ *   Ab dem zweiten Punkt wird jeweils der 1. des Folgemonats verwendet, damit die
+ *   weiteren Szenarien mit vollständigen Gehaltsmonaten beginnen.
  */
 export function deriveNewJobStartOptions(s: UserInputSnapshot): Date[] {
   if (s.hasNewJob) {
@@ -249,8 +406,8 @@ export function deriveNewJobStartOptions(s: UserInputSnapshot): Date[] {
     if (fixed) return [fixed];
   }
   const start = parseIso(s.unemploymentDate) ?? new Date(TAX_PARAMETER_YEAR, 7, 1);
-  const out: Date[] = [];
-  for (let i = 0; i < 17; i++) {
+  const out: Date[] = [start];
+  for (let i = 1; i < 17; i++) {
     out.push(new Date(start.getFullYear(), start.getMonth() + i, 1));
   }
   return out;

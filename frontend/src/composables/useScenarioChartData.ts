@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 
-import { computeYear } from '../calculation/engine';
-import type { PersonYearResult, PersonTaxResult, ScenarioOverride, Veranlagungsart } from '../calculation/types';
+import { calcPersonCashflow, computeYear } from '../calculation/engine';
+import type { ScenarioOverride, Veranlagungsart } from '../calculation/types';
 import {
   inputToProfileUser,
   inputToProfileSpouse,
@@ -21,6 +21,7 @@ export type ScenarioRow = {
   bruttoLohn: number;
   alg: number;
   vermietung: number;
+  weitereEinkuenfte: number;
   abfindung: number;
   kindergeld: number;
   sozialausgaben: number;
@@ -28,19 +29,6 @@ export type ScenarioRow = {
   steuer: number;
   netto: number;
 };
-
-function personCashflow(p: PersonYearResult, t: PersonTaxResult) {
-  return {
-    brutto: p.grossWages,
-    abfindung: p.income.severance,
-    alg: p.income.unemploymentBenefit,
-    vuv: p.rentalIncomeNet,
-    kindergeld: t.childBenefitShare,
-    sv: p.sv.kv + p.sv.pv + p.sv.rv + p.sv.alv,
-    steuer: t.assessedIncomeTax + t.soli + t.kirchensteuer,
-    spenden: p.donationDeduction
-  };
-}
 
 export function useScenarioChartData() {
   const { committedInput } = useUserInput();
@@ -85,6 +73,7 @@ export function useScenarioChartData() {
     let bruttoLohn = 0;
     let alg = 0;
     let vermietung = 0;
+    let weitereEinkuenfte = 0;
     let abfindung = 0;
     let kindergeld = 0;
     let sozialausgaben = 0;
@@ -103,12 +92,13 @@ export function useScenarioChartData() {
         veranlagungsart
       });
 
-      const u = personCashflow(yc.newJob.user, yc.newJob.userTax);
-      const sp = personCashflow(yc.newJob.spouse, yc.newJob.spouseTax);
+      const u = calcPersonCashflow(yc.newJob.user, yc.newJob.userTax);
+      const sp = calcPersonCashflow(yc.newJob.spouse, yc.newJob.spouseTax);
 
       bruttoLohn += u.brutto + sp.brutto;
       alg += u.alg + sp.alg;
       vermietung += u.vuv + sp.vuv;
+      weitereEinkuenfte += u.other + sp.other;
       abfindung += u.abfindung + sp.abfindung;
       kindergeld += u.kindergeld + sp.kindergeld;
       sozialausgaben += u.sv + sp.sv;
@@ -116,7 +106,7 @@ export function useScenarioChartData() {
       steuer += u.steuer + sp.steuer;
     }
 
-    const netto = bruttoLohn + alg + vermietung + abfindung + kindergeld - sozialausgaben - spenden - steuer;
+    const netto = bruttoLohn + alg + vermietung + weitereEinkuenfte + abfindung + kindergeld - sozialausgaben - spenden - steuer;
 
     return {
       newJobStartDate,
@@ -125,6 +115,7 @@ export function useScenarioChartData() {
       bruttoLohn,
       alg,
       vermietung,
+      weitereEinkuenfte,
       abfindung,
       kindergeld,
       sozialausgaben,
@@ -178,18 +169,19 @@ export function useScenarioChartData() {
         veranlagungsart
       });
 
-      const u = personCashflow(yc.stayUnemployed.user, yc.stayUnemployed.userTax);
-      const sp = personCashflow(yc.stayUnemployed.spouse, yc.stayUnemployed.spouseTax);
+      const u = calcPersonCashflow(yc.stayUnemployed.user, yc.stayUnemployed.userTax);
+      const sp = calcPersonCashflow(yc.stayUnemployed.spouse, yc.stayUnemployed.spouseTax);
       netto +=
         u.brutto +
         u.abfindung +
         u.alg +
         u.vuv +
+        u.other +
         u.kindergeld -
         u.sv -
         u.steuer -
         u.spenden +
-        (sp.brutto + sp.abfindung + sp.alg + sp.vuv + sp.kindergeld - sp.sv - sp.steuer - sp.spenden);
+        (sp.brutto + sp.abfindung + sp.alg + sp.vuv + sp.other + sp.kindergeld - sp.sv - sp.steuer - sp.spenden);
     }
 
     return netto;

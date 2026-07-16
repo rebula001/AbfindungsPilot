@@ -42,18 +42,39 @@ export interface UserInputSnapshot {
   severanceGross: number;
   unemploymentDate: string | null;
   oldEmployerIncomeCurrentYear: number;
+  useActualOldJobSocialInsurance: boolean;
+  oldJobHealthInsuranceEmployeeAnnual: number;
+  oldJobCareInsuranceEmployeeAnnual: number;
+  oldJobPensionInsuranceEmployeeAnnual: number;
+  oldJobUnemploymentInsuranceEmployeeAnnual: number;
   lastMonthlyGrossBeforeUnemployment: number;
-  unemploymentBenefitMonthly: number;
+  ordinaryEmployerNoticePeriodObserved: boolean;
+  otherContributoryHealthInsuranceIncomeMonthly: number;
+  unemploymentBenefitDaily: number;
   alvInsuranceMonthsLast5Years: number;
+  unemploymentBenefitPaymentStartDate: string | null;
   hasBenefitReductionPeriod: boolean;
-  benefitReductionMonths: number;
+  benefitReductionStartDate: string | null;
+  benefitReductionEndDate: string | null;
+  /** Migration alter localStorage-Snapshots; neue Snapshots speichern den Zeitraum. */
+  benefitReductionWeeks?: number;
+  benefitReductionMonths?: number;
   hasBenefitSuspensionPeriod: boolean;
-  benefitSuspensionMonths: number;
+  benefitSuspensionRangeStartDate: string | null;
+  benefitSuspensionRangeEndDate: string | null;
+  /** Migration alter Ruhezeit-Snapshots; das alte Startdatum bezeichnete den ersten Zahlungstag. */
+  benefitSuspensionStartDate?: string | null;
+  benefitSuspensionMonths?: number;
   rentalIncomeYearly: number;
   sharedIncomeUserShare: number;
   donationYearly: number;
   sharedDonationUserShare: number;
   spouseGrossIncomeYearly: number;
+  useActualSpouseSocialInsurance: boolean;
+  spouseHealthInsuranceEmployeeAnnual: number;
+  spouseCareInsuranceEmployeeAnnual: number;
+  spousePensionInsuranceEmployeeAnnual: number;
+  spouseUnemploymentInsuranceEmployeeAnnual: number;
   otherIncomeYearly: number;
 }
 

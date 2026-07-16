@@ -105,7 +105,7 @@ rg -n "12\\.348|259|5\\.812|8\\.450|20\\.350|40\\.700|14,6|2,9" src/i18n src/vie
 - § 34 Fünftelregelung 结构变化或取消。
 - § 51a 下 Soli / Kirchensteuer 的核算基数变化。
 - ALG-I 领取期限或给付逻辑需要重新建模。
-- GKV/PV 自缴阶段必须加入 Mindestbemessung、Krankenkasse Bescheid 或更多特殊情况。
+- GKV/PV 自缴阶段的最低核算基数、BBG、BKK firmus 费率、Familienversicherung 收入界限发生变化，或需要加入更多特殊情况。
 - App 不再使用一套激活参数做预测，而是要在同一个两年视图中让每个税年使用自己的参数集。
 
 这些情况下，应先扩展 engine、UI 和审计文档，再更新 JSON 数值。

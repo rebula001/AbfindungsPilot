@@ -36,6 +36,8 @@ export const ENTLASTUNGSBETRAG_ALLEINERZIEHENDE_ADDITIONAL_CHILD_2026 = children
 
 // ---- Sozialversicherung ----
 export const BBG_KV_PV_MONTHLY_2026 = socialInsurance.bbgKvPvMonthly;
+export const MINIMUM_VOLUNTARY_KV_ASSESSMENT_MONTHLY_2026 = socialInsurance.minimumVoluntaryKvAssessmentMonthly;
+export const FAMILY_INSURANCE_INCOME_LIMIT_MONTHLY_2026 = socialInsurance.familyInsuranceIncomeLimitMonthly;
 export const BBG_RV_ALV_MONTHLY_2026 = socialInsurance.bbgRvAlvMonthly;
 export const ALLGEMEINER_KV_RATE = socialInsurance.kvGeneralRate;
 export const ERMAESSIGTER_KV_RATE = socialInsurance.kvReducedRate;

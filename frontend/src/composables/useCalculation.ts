@@ -48,7 +48,7 @@ export function useCalculation() {
       newJobStartOptions,
       monthlyGrossOptions,
       severanceDateOptions,
-      initialNewJobStart: s.newJobStartDate ? new Date(s.newJobStartDate) : newJobStartOptions[0],
+      initialNewJobStart: newJobStartOptions[0],
       initialMonthlyGross: s.newJobMonthlySalary || monthlyGrossOptions[0],
       initialSeveranceDate: severanceDateOptions[1] ?? severanceDateOptions[0]
     };

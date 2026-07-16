@@ -92,13 +92,21 @@ export default {
     salaryRangeSection: 'Gehalts-Bandbreite (Sweep für Diagramm)',
     salaryRangeSectionAriaLabel: 'Hinweis zur Gehalts-Bandbreite',
     salaryRangeSectionTooltip:
-      '<p>Diese drei Werte (<strong>Min</strong>, <strong>Max</strong>, <strong>Schrittweite</strong>) erzeugen eine Reihe möglicher <strong>Monatsbrutto-Werte</strong> für eine neue Arbeit — z. B. 5.000 €, 5.500 €, …, 8.000 €.</p><ul><li><strong>Verwendung:</strong> Jeder Wert wird im <strong>Diagramm</strong> als eigene farbige Kurve gezeichnet und in der <strong>Berechnungsansicht</strong> als auswählbare Stufe angeboten.</li><li><strong>Regel:</strong> Es werden höchstens <strong>7 Stufen</strong> erzeugt. Die Schrittweite wird automatisch nach oben angepasst, falls (Max − Min) / Schrittweite > 6 ergeben würde.</li><li><strong>Warum:</strong> Mehr als 7 Kurven sind in einem Liniendiagramm visuell kaum noch unterscheidbar; außerdem ist die Farbpalette auf 7 gut unterscheidbare Regenbogentöne (Rot · Orange · Gelb · Grün · Cyan · Blau · Violett) ausgelegt.</li></ul><p>Tipp: Für eine feinere Auflösung verkleinern Sie die Bandbreite (Max − Min); für eine breitere Übersicht vergrößern Sie die Schrittweite.</p>',
+      '<p>Diese drei Werte (<strong>Min</strong>, <strong>Max</strong>, <strong>Schrittweite</strong>) erzeugen eine Reihe möglicher <strong>Monatsbrutto-Werte</strong> für eine neue Arbeit — z. B. 5.000 €, 5.500 €, …, 8.000 €.</p><ul><li><strong>Verwendung:</strong> Jeder Wert wird im <strong>Diagramm</strong> als eigene farbige Kurve gezeichnet und in der <strong>Berechnungsansicht</strong> als auswählbare Stufe angeboten.</li><li><strong>Teilmonat:</strong> Beginnt die Arbeit nicht am Monatsersten, wird der erste Lohn nach Kalendertagen geschätzt. Die tatsächliche Arbeitgeberabrechnung kann vertraglich oder tariflich abweichen.</li><li><strong>Regel:</strong> Es werden höchstens <strong>7 Stufen</strong> erzeugt. Die Schrittweite wird automatisch nach oben angepasst, falls (Max − Min) / Schrittweite > 6 ergeben würde.</li><li><strong>Warum:</strong> Mehr als 7 Kurven sind in einem Liniendiagramm visuell kaum noch unterscheidbar; außerdem ist die Farbpalette auf 7 gut unterscheidbare Regenbogentöne (Rot · Orange · Gelb · Grün · Cyan · Blau · Violett) ausgelegt.</li></ul><p>Tipp: Für eine feinere Auflösung verkleinern Sie die Bandbreite (Max − Min); für eine breitere Übersicht vergrößern Sie die Schrittweite.</p>',
     expectedMonthlySalaryMin: 'Min. Monatsgehalt',
     expectedMonthlySalaryMax: 'Max. Monatsgehalt',
     expectedMonthlySalaryStep: 'Schrittweite',
     newJobStartDate: 'Beginn neue Arbeit',
     newJobMonthlySalary: 'Monatsbrutto neue Arbeit',
-    unemploymentSection: 'Abfindung & Arbeitslosengeld',
+    newJobMonthlySalaryAriaLabel: 'Hinweis zum Monatsbrutto und zur Teilmonatsberechnung',
+    newJobMonthlySalaryTooltip:
+      '<p>Geben Sie das vereinbarte <strong>Brutto für einen vollständigen Monat</strong> ein.</p><p>Beginnt die neue Arbeit im Laufe eines Monats, schätzt die App den Teilmonatslohn nach Kalendertagen: <strong>Monatsbrutto × Entgelttage ÷ Kalendertage des Monats</strong>. Beispiel: 6.000 € bei Beginn am 22.06. → 6.000 € × 9 ÷ 30 = 1.800 €.</p><p><strong>Wichtig:</strong> Für private Arbeitsverhältnisse gibt es keine einheitliche Teilmonatsformel für alle Arbeitgeber. Arbeitsvertrag, Tarifvertrag oder betriebliche Abrechnung können insbesondere eine Berechnung nach Arbeitstagen vorsehen; die tatsächliche Abrechnung kann daher abweichen.</p><p>Für die Sozialversicherung werden Teilmonate separat nach tatsächlichen SV-Tagen behandelt; die jeweilige BBG wird mit Jahres-BBG × SV-Tage ÷ 360 anteilig begrenzt.</p>',
+    oldEmploymentSection: 'Altes Arbeitsverhältnis & Abfindung',
+    unemploymentSection: 'Arbeitslosengeld',
+    unemploymentHealthInsuranceSection: 'Kranken- & Pflegeversicherung',
+    unemploymentHealthInsuranceSectionAriaLabel: 'Hinweis zur Kranken- und Pflegeversicherung während der Arbeitslosigkeit',
+    unemploymentHealthInsuranceSectionTooltip:
+      '<p><strong>Prüfen Sie Ihren Versicherungsschutz in jeder Übergangsphase.</strong> Entscheidend ist nicht nur, ob ALG I ausgezahlt wird, sondern aus welchem rechtlichen Grund eine Zahlung beginnt, ruht oder endet.</p><ol><li><strong>ALG I wird bezogen:</strong> Im GKV-Regelfall trägt die Bundesagentur für Arbeit KV/PV.</li><li><strong>Nur Sperrzeit (§ 159 SGB III):</strong> Sie führt grundsätzlich nicht automatisch zur Selbstzahlung. Bei gleichzeitiger §-158-Ruhezeit gilt jedoch die Ruhezeit.</li><li><strong>Ruhezeit (§ 158 SGB III):</strong> Ohne Familienversicherung, andere Pflichtversicherung oder Beitragsübernahme müssen Sie Ihre Krankenkasse sofort kontaktieren und gegebenenfalls selbst zahlen.</li><li><strong>ALG-I-Anspruch beendet oder Leistung abgelehnt/unterbrochen:</strong> Ohne neue Arbeit, Familienversicherung, Jobcenter-Leistung oder andere Absicherung kann freiwillige GKV/PV mit Selbstzahlung nötig sein.</li><li><strong>Familienversicherung:</strong> Nicht selbst voraussetzen. Laufende Einnahmen und eine Abfindung können sie zeitweise ausschließen; schriftliche Entscheidung der Krankenkasse einholen.</li><li><strong>PKV:</strong> Vertrag und Beitrag laufen grundsätzlich weiter; Zuschüsse der BA folgen besonderen Regeln und werden in dieser GKV-Schätzung nicht berechnet.</li></ol><p><strong>Berechnungsmodell:</strong> Die Monatswerte verwenden die Beitragstabelle der <strong>BKK firmus 2026</strong>: ermäßigter KV-Satz 14,0 % + Zusatzbeitrag 2,18 %, gesetzliche PV-Sätze, Mindestbemessungsgrundlage {minimumVoluntaryKvAssessmentMonthly} und KV/PV-BBG {bbgKvPvMonthly}. Während einer §-158-Ruhezeit wird bei nicht eingehaltener ordentlicher Kündigungsfrist der Lohnersatzanteil der Abfindung über das letzte Monatsbrutto berücksichtigt. Nach ALG-I-Ende wird dieses alte Brutto nicht erneut angesetzt; dann zählen nur aktuelle beitragspflichtige Einnahmen, mindestens die gesetzliche Mindestbasis.</p><p>Die App entscheidet nicht verbindlich über Versicherungsstatus, Familienversicherung oder den endgültigen Kassenbeitrag. Lassen Sie Zeitraum und Betrag schriftlich von Ihrer Krankenkasse bestätigen. Für spätere Modelljahre bleiben die 2026-Werte vorläufig bestehen, bis offizielle Folgewerte eingebaut sind.</p><p><strong>ALV:</strong> Gewöhnliche Arbeitslosigkeit erzeugt keinen eigenen ALV-Beitrag; freiwillige Arbeitslosenversicherung wird nicht berechnet.</p><p><a href="https://www.bkk-firmus.de/fileadmin/user_upload/mitglied/Beitragstabelle_2026_freiwillig_Versicherte.pdf" target="_blank" rel="noopener noreferrer">BKK firmus – Beitragstabelle 2026 für freiwillig Versicherte</a></p><p><a href="https://www.arbeitsagentur.de/datei/merkblatt-fuer-arbeitslose_ba036520.pdf" target="_blank" rel="noopener noreferrer">Bundesagentur für Arbeit – Merkblatt für Arbeitslose</a></p>',
     abfindungGross: 'Abfindung (brutto)',
     unemploymentDate: 'Beginn Arbeitslosigkeit',
     possibleSeverancePaymentDates: 'Mögliche Auszahlungstermine der Abfindung',
@@ -108,27 +116,55 @@ export default {
     oldEmployerIncomeCurrentYear: 'Bruttolohn gesamt (alter Job)',
     oldEmployerIncomeCurrentYearAriaLabel: 'Hinweis zum Bruttolohn alter Arbeitgeber',
     oldEmployerIncomeCurrentYearTooltip:
-      '<p>Summe des <strong>Bruttoarbeitslohns</strong> beim alten Arbeitgeber im Jahr der Arbeitslosigkeit – vom <strong>1. Januar bis zum Tag vor Beginn der Arbeitslosigkeit</strong>.</p><p>Beispiel: Beginn Arbeitslosigkeit am {exampleUnemploymentDateDe} → Eintrag = Bruttolohn {exampleOldJobStartDe}–{exampleOldJobEndDe} (inkl. Urlaubs-/Weihnachtsgeld, ohne Abfindung).</p>',
+      '<p>Summe des <strong>Bruttoarbeitslohns</strong> beim alten Arbeitgeber im Jahr der Arbeitslosigkeit – vom <strong>1. Januar bis zum Tag vor Beginn der Arbeitslosigkeit</strong>.</p><p>Beispiel: Beginn Arbeitslosigkeit am {exampleUnemploymentDateDe} → Eintrag = Bruttolohn {exampleOldJobStartDe}–{exampleOldJobEndDe} (inkl. Urlaubs-/Weihnachtsgeld, ohne Abfindung).</p><p>Ohne die Option „Tatsächliche Sozialversicherungsbeiträge verwenden“ schätzt die App die Arbeitnehmerbeiträge aus dieser Summe und den tatsächlichen SV-Tagen. Vollständige Monate zählen mit 30 Tagen, ein letzter Teilmonat mit den tatsächlichen Kalendertagen.</p>',
+    useActualSocialInsurance: 'Tatsächliche SV-Beiträge',
+    actualSocialInsuranceAriaLabel: 'Hinweis zur Eingabe tatsächlicher Arbeitnehmeranteile',
+    actualSocialInsuranceTooltip:
+      '<p><strong>Wichtig:</strong> Geben Sie bei jeder Versicherungsart den <strong>gesamten Arbeitnehmeranteil</strong> ein – für die alte Arbeit vom 1. Januar bis zum Tag vor Beginn der Arbeitslosigkeit, beim Ehepartner für das in der App berechnete ganze Jahr. Es handelt sich nicht um den Beitrag eines einzelnen Monats.</p><p><strong>Deaktiviert:</strong> Die App schätzt KV, PV, RV und ALV anhand des Bruttolohns, der gesetzlichen Arbeitnehmer-Sätze und der zeitanteiligen BBG. Bei Arbeitslosigkeit ab 08.08. werden beispielsweise 7 × 30 + 7 = 217 SV-Tage berücksichtigt. Einmalzahlungen, schwankender Lohn oder Sonderfälle können trotzdem zu Abweichungen führen.</p><p><strong>Aktiviert:</strong> Übernehmen Sie die <strong>Jahressummen / kumulierten Arbeitnehmeranteile</strong> aus der letzten Entgeltabrechnung oder Lohnsteuerbescheinigung. Verwenden Sie nicht nur den Betrag des letzten Monats und nicht den Arbeitgeberanteil. Diese vier Werte ersetzen ausschließlich die Schätzung der Sozialversicherung aus der alten bzw. fortlaufenden Arbeit; der Bruttolohn bleibt für Einkommensteuer und Cashflow unverändert.</p><p>Bei privater Krankenversicherung wird diese Option nicht angeboten; dafür gelten die separaten Jahresangaben für private Kranken- und Pflegeversicherung.</p>',
+    healthInsuranceEmployeeAnnual: 'KV-AN',
+    careInsuranceEmployeeAnnual: 'PV-AN',
+    pensionInsuranceEmployeeAnnual: 'RV-AN',
+    unemploymentInsuranceEmployeeAnnual: 'ALV-AN',
     lastMonthlyGrossBeforeUnemployment: 'Letztes Monatsbrutto vor Arbeitslosigkeit',
     lastMonthlyGrossBeforeUnemploymentAriaLabel: 'Hinweis zum letzten Monatsbrutto vor Arbeitslosigkeit',
     lastMonthlyGrossBeforeUnemploymentTooltip:
-      '<p>Dieses Monatsbrutto wird nur für die grobe GKV/PV-Schätzung nach Ende des ALG-I-Bezugs genutzt.</p><p>Hintergrund: Eine Abfindung kann nach § 10 Abs. 1 S. 4 SGB V die beitragsfreie Familienversicherung blockieren. Die App verteilt die Abfindung vereinfacht auf Monate mit dem letzten Monatsbrutto und berechnet nach ALG-I-Ende eine freiwillige GKV/PV-Selbstzahlung.</p><p>Wenn hier 0 € steht, nutzt die Berechnung ersatzweise den durchschnittlichen Monatsbrutto aus dem alten Job. Beispiel: Beginn Arbeitslosigkeit am {exampleUnemploymentDateDe} → Bruttolohn Jan.–Jul. geteilt durch {exampleWorkedMonths}.</p>',
+      '<p>Dieses Monatsbrutto wird <strong>nur</strong> für den Lohnersatzanteil einer Abfindung während einer eingegebenen §-158-Ruhezeit verwendet, wenn die ordentliche Arbeitgeber-Kündigungsfrist nicht eingehalten wurde.</p><p>Nach Ende des ALG-I-Bezugs wird das alte Monatsbrutto nicht erneut als Beitragsbasis angesetzt. Dort zählen aktuelle beitragspflichtige Einnahmen und mindestens die gesetzliche Mindestbemessungsgrundlage.</p><p>Wenn hier 0 € steht, nutzt die Berechnung ersatzweise den durchschnittlichen Monatsbrutto aus dem alten Job. Beispiel: Beginn Arbeitslosigkeit am {exampleUnemploymentDateDe} → Bruttolohn Jan.–Jul. geteilt durch {exampleWorkedMonths}.</p>',
+    ordinaryEmployerNoticePeriodObserved: 'Kündigungsfrist eingehalten',
+    ordinaryEmployerNoticePeriodObservedAriaLabel: 'Hinweis zur ordentlichen Kündigungsfrist',
+    ordinaryEmployerNoticePeriodObservedTooltip:
+      '<p><strong>Aktiviert:</strong> Die ordentliche Kündigungsfrist des Arbeitgebers wurde eingehalten. Die Abfindung wird nicht als Lohnersatz in die freiwillige GKV/PV-Beitragsbasis einbezogen.</p><p><strong>Deaktiviert:</strong> Bei einer von der BA festgestellten §-158-Ruhezeit kann der Lohnersatzanteil der Abfindung während dieses Zeitraums beitragspflichtig sein. Maßgeblich bleibt der Bescheid Ihrer Krankenkasse.</p>',
+    otherContributoryHealthInsuranceIncomeMonthly: 'Weitere beitragspflichtige Einnahmen / Monat',
+    otherContributoryHealthInsuranceIncomeMonthlyAriaLabel: 'Hinweis zu weiteren beitragspflichtigen Einnahmen',
+    otherContributoryHealthInsuranceIncomeMonthlyTooltip:
+      '<p>Tragen Sie hier nur weitere <strong>laufende Einnahmen ein, die Ihre Krankenkasse für die freiwillige GKV/PV berücksichtigt</strong>, z. B. Versorgungsbezüge, Renten, Kapitalerträge oder laufende selbständige Einkünfte.</p><p>Die oben eingetragenen positiven V&V-Einkünfte werden automatisch anteilig pro Monat hinzugerechnet. Negative V&V-Werte mindern andere GKV-Einnahmen in diesem vereinfachten Modell nicht. Steuerliche „weitere Einkünfte/Verluste“ werden nicht automatisch übernommen, weil deren GKV-Behandlung vom Einzelfall abhängt.</p>',
+    healthInsuranceDuringRuhezeitMonthly: 'Während § 158 Ruhezeit / Monat',
+    healthInsuranceAfterAlgMonthly: 'Nach Ende ALG I / Monat',
+    healthInsuranceAssessmentBase: 'Bemessungsgrundlage',
+    healthInsuranceKvMonthly: 'Krankenversicherung',
+    healthInsurancePvMonthly: 'Pflegeversicherung',
+    healthInsuranceTotalMonthly: 'Selbstzahlung gesamt',
+    unemploymentBenefitDaily: 'ALG I / Tag',
     unemploymentBenefitMonthly: 'ALG I / Monat',
-    unemploymentBenefitMonthlyAriaLabel: 'Hinweis zur Berechnung des ALG I',
-    unemploymentBenefitMonthlyTooltip:
-      '<p>Das <strong>monatliche ALG I</strong> wird so ermittelt:</p><ol><li><strong>Bemessungsentgelt / Tag</strong> = beitragspflichtiges Bruttoarbeitsentgelt der letzten 12 Monate vor Arbeitslosigkeit ÷ 365.</li><li><strong>Leistungsentgelt / Tag</strong> = Bemessungsentgelt − pauschalierte Lohnsteuer (Lohnsteuerklasse) − pauschaliertes Sozialversicherungsentgelt (21 %).</li><li><strong>Leistungssatz</strong>: 60 % des Leistungsentgelts; 67 % bei mindestens einem berücksichtigungsfähigen Kind (§ 149 SGB III).</li><li><strong>Monatsbetrag</strong> = Tagesleistung × 30.</li></ol><p>Den exakten Wert können Sie mit dem <strong>offiziellen Tool der Bundesagentur für Arbeit</strong> berechnen.</p>',
+    unemploymentBenefitAriaLabel: 'Hinweis zur Eingabe und Berechnung des ALG I',
+    unemploymentBenefitTooltip:
+      '<p>Tragen Sie den <strong>täglichen Leistungssatz</strong> aus Ihrem Bewilligungsbescheid oder dem offiziellen Rechner der Bundesagentur für Arbeit ein.</p><p>Die App zeigt den Monatsbetrag automatisch als <strong>Tagesbetrag × 30</strong> an. Bei einem vollständigen Kalendermonat werden nach § 154 SGB III immer 30 Tage angesetzt. Bei einem Teilmonat zählt die App die tatsächlichen anspruchsberechtigten Kalendertage: 05.08.–31.08. = 27 Tage.</p><p><a href="https://www.pub.arbeitsagentur.de/start.html" target="_blank" rel="noopener noreferrer">Offizieller ALG-Rechner der Bundesagentur für Arbeit</a><br><span>https://www.pub.arbeitsagentur.de/start.html</span></p>',
     alvInsuranceMonthsLast5Years: 'Versicherungspflichtige Monate in den letzten 5 Jahren',
     alvInsuranceMonthsLast5YearsAriaLabel: 'Hinweis zu den Versicherungsmonaten für ALG I',
     unemploymentBenefitDurationMonths: 'Anspruchsdauer ALG I',
+    unemploymentBenefitPaymentStartDate: 'Beginn der ALG-I-Zahlung laut BA-Bescheid',
+    unemploymentBenefitPaymentStartAriaLabel: 'Hinweis zum Beginn der ALG-I-Zahlung',
     hasBenefitReductionPeriod: 'Sperrzeit (Minderung)',
-    benefitReductionMonths: 'Sperrzeit-Monate',
-    hasBenefitSuspensionPeriod: 'Ruhezeit',
-    benefitSuspensionMonths: 'Ruhezeit-Monate',
+    benefitReductionPeriod: 'Zeitraum der Sperrzeit',
+    benefitReductionPeriodDays: 'Dauer der Sperrzeit',
+    benefitReductionDays: 'Minderung der Anspruchsdauer',
+    hasBenefitSuspensionPeriod: 'Ruhezeit (§ 158 SGB III)',
+    benefitSuspensionPeriod: 'Zeitraum der Ruhezeit',
+    benefitSuspensionPeriodDays: 'Dauer der Ruhezeit',
     rentalIncomeSection: 'Vermietung & Verpachtung',
     rentalIncomeYearly: 'Mieteinnahmen / Jahr (netto)',
     rentalIncomeYearlyAriaLabel: 'Hinweis zu Mieteinnahmen',
     rentalIncomeYearlyTooltip:
-      '<p>Bitte geben Sie hier die <strong>Netto-Einkünfte</strong> aus Vermietung und Verpachtung ein — also Mieteinnahmen <strong>nach</strong> Abzug aller Werbungskosten (AfA, Zinsen, Reparaturen, Hausgeld nicht-umlagefähig, Verwaltung, Versicherung).</p><p><strong>Vereinfachung:</strong> Diese App rechnet keine AfA und keine sonstigen V»&V-Werbungskosten selbst aus. Den errechneten Wert finden Sie in Ihrer Anlage V/V der Steuererklärung (Zeile <em>„Einkünfte aus Vermietung und Verpachtung“</em>) oder in Ihrem letzten Steuerbescheid.</p>',
+      '<p>Geben Sie hier nicht die erhaltene Bruttomiete ein, sondern das bereits berechnete <strong>steuerliche Jahresergebnis aus Vermietung und Verpachtung</strong>: Einnahmen abzüglich der steuerlich berücksichtigten Werbungskosten, z. B. Schuldzinsen, AfA, Reparaturen, nicht umlagefähiges Hausgeld, Verwaltung und Versicherungen.</p><p>Das Ergebnis kann <strong>positiv, 0 oder negativ</strong> sein. Ein negativer Wert kann beispielsweise entstehen, wenn abzugsfähige Aufwendungen und AfA die Mieteinnahmen übersteigen. Ob größere Renovierungs- oder Modernisierungskosten sofort oder nur über AfA berücksichtigt werden dürfen, muss vor der Eingabe steuerlich korrekt geklärt sein; diese App prüft das nicht.</p><p>Übernehmen Sie den fertigen Wert aus Ihrer <strong>Anlage V</strong>, Ihrem Steuerbescheid oder einer Steuersoftware. Beispielsweise führt <strong>WISO Steuer</strong> durch die Einnahmen und Ausgaben der Vermietung und erstellt daraus die Anlage V.</p><p><strong>Produktgrenze:</strong> Diese App ist keine Steuersoftware und berechnet die Vermietung nicht selbst. Der eingegebene Wert wird direkt für die Steuer- und Netto-Schätzung verwendet; durch AfA oder andere nicht zahlungswirksame Positionen kann die dargestellte Liquidität vom tatsächlichen Cashflow abweichen. Bei gemeinsamem Eigentum wird der Wert nach dem unten angegebenen Anteil aufgeteilt.</p>',
     sharedIncomeUserShare: 'Anteil Benutzer / Ehepartner',
     sharedIncomeSpouseShare: 'Anteil Ehepartner',
     donationSection: 'Spenden',
@@ -139,7 +175,10 @@ export default {
     sharedDonationUserShare: 'Anteil Benutzer / Ehepartner',
     sharedDonationSpouseShare: 'Anteil Ehepartner',
     spouseGrossIncomeYearly: 'Bruttoeinkommen Ehepartner / Jahr',
-    otherIncomeYearly: 'Sonstige Einkünfte / Jahr',
+    otherIncomeYearly: 'Weitere steuerliche Einkünfte / Verluste',
+    otherIncomeYearlyAriaLabel: 'Hinweis zu weiteren steuerlichen Einkünften und Verlusten',
+    otherIncomeYearlyTooltip:
+      '<p>Geben Sie hier den bereits berechneten <strong>steuerlichen Jahres-Nettobetrag</strong> weiterer Einkünfte oder abzugsfähiger Verluste ein. Ein positiver Wert erhöht, ein negativer Wert vermindert in der App das steuerliche Einkommen und den vereinfachten Netto-Cashflow.</p><p><strong>Mögliche Fälle:</strong></p><ul><li>bereits ermittelter Gewinn oder Verlust aus selbständiger/freiberuflicher Tätigkeit;</li><li>bereits ermittelter Gewinn oder Verlust aus Gewerbebetrieb;</li><li>steuerpflichtiger Anteil von Renten oder wiederkehrenden Bezügen;</li><li>andere abschließend berechnete Beträge, die dem normalen Einkommensteuertarif unterliegen.</li></ul><p><strong>Nicht eintragen:</strong> private Lebenshaltungskosten, Einkäufe, Darlehenstilgungen oder sonstige private Ausgaben; bereits oben erfasster Arbeitslohn, Abfindung, ALG I, V&V oder Spenden; Kapitalerträge mit Abgeltungsteuer; Verlustvorträge oder Verluste mit besonderen Verrechnungsbeschränkungen, solange deren Abziehbarkeit für dieses Jahr nicht durch Steuersoftware, Steuerbescheid oder Steuerberatung bestätigt wurde.</p><p><strong>Produktgrenze:</strong> Die App prüft weder Einkunftsart noch Verlustverrechnung. Übernehmen Sie nur einen bereits steuerlich geklärten Endbetrag. Enthält der Wert nicht zahlungswirksame Positionen wie AfA, kann die dargestellte Liquidität vom tatsächlichen Cashflow abweichen. Bei Ehepartnern wird der Wert nach dem oben bei V&V angegebenen Anteil verteilt.</p>',
     // Optionsbeschriftungen (analog zu nettolohn.de)
     insuranceStatutoryMandatory: 'gesetzlich pflichtversichert',
     insurancePrivate: 'privat versichert',
@@ -149,6 +188,7 @@ export default {
     socialEmployerOnly: 'nur Arbeitgeber-Pflichtanteil',
     socialEmployeeOnly: 'nur Arbeitnehmer-Pflichtanteil',
     monthsSuffix: ' Monate',
+    daysSuffix: ' Tage',
     taxClassFactorLabel: 'IV mit Faktor',
     // Tooltip-Inhalte (HTML-Strings, dürfen <p>/<ul>/<li>/<strong> enthalten)
     taxClassInfoTitle: 'Lohnsteuerklassen in Deutschland',
@@ -185,16 +225,28 @@ export default {
     alvInsuranceMonthsLast5YearsTooltip:
       '<p>Für die <strong>Anspruchsdauer ALG I</strong> nach § 147 SGB III zählen die <strong>gesamten</strong> Monate mit Versicherungspflicht in der Arbeitslosenversicherung innerhalb der letzten 5 Jahre.</p><p>Die Monate müssen <strong>nicht durchgehend</strong> sein; Unterbrechungen sind möglich. Entscheidend ist die Summe der Monate. Für den Grundanspruch muss zusätzlich die Anwartschaftszeit erfüllt sein (typisch mindestens 12 Monate innerhalb der letzten 30 Monate).</p>',
     unemploymentBenefitDurationTooltip:
-      '<p>Anspruchsdauer ALG I nach <strong>§ 147 SGB III</strong>: Sie hängt von Alter und versicherungspflichtigen Monaten ab.</p><ul><li>12 / 16 / 20 / 24 Versicherungsmonate → 6 / 8 / 10 / 12 Monate ALG I</li><li>ab 50 Jahren + 30 Versicherungsmonate → 15 Monate</li><li>ab 55 Jahren + 36 Versicherungsmonate → 18 Monate</li><li>ab 58 Jahren + 48 Versicherungsmonate → 24 Monate</li></ul>',
+      '<p>Ursprüngliche Anspruchsdauer ALG I vor einer möglichen Minderung nach <strong>§ 148 SGB III</strong>. Nach <strong>§ 147 SGB III</strong> hängt sie von Alter und versicherungspflichtigen Monaten ab.</p><ul><li>12 / 16 / 20 / 24 Versicherungsmonate → 6 / 8 / 10 / 12 Monate ALG I</li><li>ab 50 Jahren + 30 Versicherungsmonate → 15 Monate</li><li>ab 55 Jahren + 36 Versicherungsmonate → 18 Monate</li><li>ab 58 Jahren + 48 Versicherungsmonate → 24 Monate</li></ul><p>Ein gesetzlicher Anspruchsmonat entspricht nach § 339 SGB III 30 Kalendertagen. Eine aktivierte Sperrzeit wird darunter separat abgezogen.</p>',
+    unemploymentBenefitPaymentStartTooltip:
+      '<p>Übernehmen Sie den <strong>ersten Leistungstag</strong> aus dem Bescheid der Bundesagentur für Arbeit: Ab diesem Kalendertag besteht laut Bescheid ein zahlbarer ALG-I-Anspruch.</p><p>Gemeint ist <strong>nicht</strong> der spätere Buchungs- oder Geldeingangstag auf Ihrem Konto. Die App berechnet ALG I ab dem hier gewählten Datum.</p><p>Die unten eingegebenen Zeiträume dienen der Minderung der Anspruchsdauer und der GKV/PV-Schätzung. Sie werden dem Zahlungsbeginn <strong>nicht nochmals hinzugerechnet</strong>. Der erste Leistungstag muss aber nach dem letzten Tag einer eingegebenen Sperr- oder Ruhezeit liegen.</p>',
     benefitReductionPeriodTooltip:
-      '<p>Eine <strong>Sperrzeit</strong> (§ 159 SGB III) verhängt die Bundesagentur für Arbeit, wenn die Arbeitslosigkeit aus Sicht der Versichertengemeinschaft selbst herbeigeführt wurde – ohne wichtigen Grund. Während der Sperrzeit wird <strong>kein ALG I gezahlt</strong>; gleichzeitig <strong>verkürzt sich die Anspruchsdauer</strong> um die entsprechenden Wochen.</p><p><strong>Typische Auslöser:</strong></p><ul><li><strong>Sperrzeit bei Arbeitsaufgabe</strong>: eigene Kündigung oder einvernehmlicher Aufhebungsvertrag ohne wichtigen Grund (z. B. Mobbing, drohende betriebsbedingte Kündigung) – i. d. R. <strong>12 Wochen</strong>.</li><li><strong>Sperrzeit bei Arbeitsablehnung</strong>: zumutbares Stellenangebot abgelehnt – 3, 6 oder 12 Wochen je nach Wiederholung.</li><li><strong>Sperrzeit bei unzureichenden Eigenbemühungen</strong> oder verspäteter Arbeitsuchend-Meldung (§ 38 SGB III) – meist 1 Woche.</li><li><strong>Sperrzeit bei Meldeversäumnis</strong> oder Ablehnung einer Maßnahme – 1 bis mehrere Wochen.</li></ul><p><strong>Folge:</strong> ALG-I-Beginn verschiebt sich, die maximale Bezugsdauer reduziert sich, ggf. erlischt der Anspruch ganz (Sperrzeiten ≥ 21 Wochen kumuliert).</p>',
+      '<p>Wählen Sie mit einem einzigen Kalender den im BA-Bescheid genannten <strong>ersten und letzten Tag der Sperrzeit</strong>. Beide Randtage werden mitgezählt. Beispiel: 01.07.–22.09. = 84 Kalendertage.</p><p>Die App mindert die Anspruchsdauer grundsätzlich um die so ermittelten Sperrzeittage. Bei genau <strong>84 Tagen (12 Wochen)</strong> wird der für Arbeitsaufgabe typische Fall vereinfacht nach § 148 Abs. 1 Nr. 4 SGB III abgebildet: Die Minderung beträgt mindestens ein Viertel der ursprünglichen Anspruchsdauer. Beispiel: 12 Monate Anspruch = 360 Tage; Minderung 90 statt 84 Tage.</p><p><strong>Sperrzeit und Ruhezeit dürfen sich überschneiden</strong>; sie werden nicht nacheinander addiert. Eine reine Sperrzeit begründet grundsätzlich GKV/PV-Pflichtversicherung, bei gleichzeitiger Ruhezeit gilt dieser Schutz jedoch nicht. Beginn, Ende und endgültige Minderung bestimmt die Bundesagentur für Arbeit.</p>',
     benefitSuspensionPeriodTooltip:
-      '<p><strong>Ruhezeit</strong> (§ 158 SGB III): bei Abfindung ohne Einhaltung der Kündigungsfrist ruht der ALG-Anspruch; die Anspruchsdauer bleibt erhalten.</p>'
+      '<p>Wählen Sie mit einem einzigen Kalender den im BA-Bescheid festgestellten <strong>ersten und letzten Tag der Ruhezeit nach § 158 SGB III</strong>. Beide Randtage werden mitgezählt.</p><p>Eine Ruhezeit kann gleichzeitig mit einer Sperrzeit laufen; die Zeiträume werden <strong>nicht hintereinander ausgeführt</strong>. Die Ruhezeit verschiebt die Zahlung, kürzt die Anspruchsdauer aber nicht.</p><p>Während der §-158-Ruhezeit besteht keine Pflichtversicherung über die Bundesagentur für Arbeit. Die App berücksichtigt den Zeitraum deshalb bei der vereinfachten GKV/PV-Selbstzahler-Schätzung. Ob Familienversicherung, freiwillige GKV oder eine andere Absicherung tatsächlich gilt und welche Beiträge die Krankenkasse festsetzt, muss mit der Krankenkasse geklärt werden.</p>'
   },
   validation: {
     newJobBeforeUnemployment: 'Beginn der neuen Arbeit darf nicht vor dem Beginn der Arbeitslosigkeit liegen.',
+    algPaymentStartBeforeUnemployment: 'Der Beginn der ALG-I-Zahlung darf nicht vor dem Beginn der Arbeitslosigkeit liegen.',
+    sperrzeitEndBeforeStart: 'Das Ende der Sperrzeit darf nicht vor ihrem Beginn liegen.',
+    sperrzeitBeforeUnemployment: 'Die Sperrzeit darf nicht vor dem Beginn der Arbeitslosigkeit beginnen.',
+    algPaymentStartNotAfterSperrzeit: 'Der Beginn der ALG-I-Zahlung muss nach dem Ende der Sperrzeit liegen.',
+    ruhezeitEndBeforeStart: 'Das Ende der Ruhezeit darf nicht vor ihrem Beginn liegen.',
+    ruhezeitBeforeUnemployment: 'Die Ruhezeit darf nicht vor dem Beginn der Arbeitslosigkeit beginnen.',
+    algPaymentStartNotAfterRuhezeit: 'Der Beginn der ALG-I-Zahlung muss nach dem Ende der Ruhezeit liegen.',
+    ruhezeitRequiresShortenedNoticePeriod:
+      'Eine §-158-Ruhezeit widerspricht der Angabe, dass die ordentliche Kündigungsfrist eingehalten wurde. Bitte Bescheid oder Schalter prüfen.',
     benefitReductionExceedsDuration:
-      'Sperrzeit ({months} Monate) ist größer als die Anspruchsdauer ALG I ({duration} Monate) — das ALG würde komplett entfallen. Bitte Wert anpassen.'
+      'Die Minderung ({days} Tage) überschreitet die ursprüngliche Anspruchsdauer ({durationDays} Tage). Bitte Wert anpassen.',
+    actualSocialInsuranceRequired: 'Bitte tragen Sie mindestens einen kumulierten Arbeitnehmeranteil ein oder deaktivieren Sie die genaue Eingabe.'
   },
   views: {
     chart: {
@@ -205,7 +257,7 @@ export default {
     szenario: {
       title: 'Nettoeinkommen (2 Jahre) bei Zusammenveranlagung',
       description:
-        'Liniendiagramm: Summe des Familien-Nettoeinkommens über beide Steuerjahre in Abhängigkeit vom Beginn der neuen Arbeit (Sweep über die in den Stammdaten festgelegte Gehaltsbandbreite).<br><strong>Tipp:</strong> Mit der Maus über einen Punkt fahren, um Detailwerte (Δ ggü. Liegenbleiben, zusätzlich gearbeitete Monate, Ø pro zusätzlichem Monat) zu sehen. Mit den Buttons unter dem Diagramm einzelne Linien aus- bzw. einblenden.',
+        'Liniendiagramm: Summe des Familien-Nettoeinkommens über beide Steuerjahre in Abhängigkeit vom genauen Beginn der neuen Arbeit (Sweep über die in den Stammdaten festgelegte Gehaltsbandbreite). <strong>Der erste Punkt entspricht dem Beginn der Arbeitslosigkeit:</strong> Wird die neue Arbeit am selben Tag begonnen, entstehen 0 ALG-I-Tage; ein angebrochener erster Gehaltsmonat wird nach Kalendertagen geschätzt. Ab dem zweiten Punkt beginnt jedes Szenario am 1. des folgenden Monats, danach fortlaufend jeweils am Monatsersten. ALG I wird bis zum Vortag des Arbeitsbeginns berücksichtigt.<br><strong>Tipp:</strong> Mit der Maus über einen Punkt fahren, um Detailwerte (Δ ggü. Liegenbleiben, zusätzlich gearbeitete Monate, Ø pro zusätzlichem Monat) zu sehen. Mit den Buttons unter dem Diagramm einzelne Linien aus- bzw. einblenden.',
       xAxis: 'Beginn neue Arbeit',
       yAxis: 'Netto (2 Jahre)'
     },
@@ -220,7 +272,7 @@ export default {
       // Single-Modus (kein Ehepartner): nur eine Kurve, keine Veranlagungsart-Unterscheidung
       title: 'Nettoeinkommen (2 Jahre)',
       description:
-        'Liniendiagramm: Summe des Nettoeinkommens über beide Steuerjahre in Abhängigkeit vom Beginn der neuen Arbeit (Sweep über die in den Stammdaten festgelegte Gehaltsbandbreite).<br><strong>Tipp:</strong> Mit der Maus über einen Punkt fahren, um Detailwerte (Δ ggü. Liegenbleiben, zusätzlich gearbeitete Monate, Ø pro zusätzlichem Monat) zu sehen. Mit den Buttons unter dem Diagramm einzelne Linien aus- bzw. einblenden.',
+        'Liniendiagramm: Summe des Nettoeinkommens über beide Steuerjahre in Abhängigkeit vom genauen Beginn der neuen Arbeit (Sweep über die in den Stammdaten festgelegte Gehaltsbandbreite). <strong>Der erste Punkt entspricht dem Beginn der Arbeitslosigkeit:</strong> Wird die neue Arbeit am selben Tag begonnen, entstehen 0 ALG-I-Tage; ein angebrochener erster Gehaltsmonat wird nach Kalendertagen geschätzt. Ab dem zweiten Punkt beginnt jedes Szenario am 1. des folgenden Monats, danach fortlaufend jeweils am Monatsersten. ALG I wird bis zum Vortag des Arbeitsbeginns berücksichtigt.<br><strong>Tipp:</strong> Mit der Maus über einen Punkt fahren, um Detailwerte (Δ ggü. Liegenbleiben, zusätzlich gearbeitete Monate, Ø pro zusätzlichem Monat) zu sehen. Mit den Buttons unter dem Diagramm einzelne Linien aus- bzw. einblenden.',
       xAxis: 'Beginn neue Arbeit',
       yAxis: 'Netto (2 Jahre)'
     },
@@ -297,7 +349,13 @@ export default {
     },
     sliders: {
       newJobStartDate: 'Beginn neue Arbeit (Benutzer)',
+      newJobStartDateAriaLabel: 'Hinweis zum Beginn der neuen Arbeit',
+      newJobStartDateTooltip:
+        '<p>Wählen Sie den <strong>genauen ersten Arbeitstag</strong>. Das ALG I wird nur bis zum Vortag berechnet; am ersten Arbeitstag besteht in diesem Szenario kein ALG-I-Bezug mehr.</p><p><strong>Beispiel:</strong> Arbeitsbeginn am 15.09. → ALG I wird bis einschließlich 14.09. berücksichtigt.</p><p>Der Lohn im begonnenen Monat wird nach tatsächlichen Kalendertagen geschätzt; die Sozialversicherungs-BBG wird nach tatsächlichen SV-Tagen anteilig berechnet.</p>',
       monthlyGrossNewJob: 'Monatsbrutto neue Arbeit (Benutzer)',
+      monthlyGrossNewJobAriaLabel: 'Hinweis zum Monatsbrutto und zur Teilmonatsberechnung',
+      monthlyGrossNewJobTooltip:
+        '<p>Der Wert ist das Brutto für einen <strong>vollständigen Monat</strong>. Bei Arbeitsbeginn im laufenden Monat schätzt die App den Lohn nach Kalendertagen: Monatsbrutto × Entgelttage ÷ Kalendertage des Monats.</p><p>Die tatsächliche Arbeitgeberabrechnung kann aufgrund von Arbeitsvertrag, Tarifvertrag oder einer Arbeitstage-Formel abweichen. Die anteiligen Sozialversicherungs-BBG werden gesetzlich nach tatsächlichen SV-Tagen berechnet: Jahres-BBG × SV-Tage ÷ 360.</p>',
       severancePaymentDate: 'Zahlungsdatum Abfindung',
       newJobFixedHint: 'Fest aus Eingabe „Neue Arbeit bereits gefunden" — Sweep deaktiviert.'
     },
@@ -357,7 +415,8 @@ export default {
       },
       sozialabgaben: {
         title: 'Gruppe 2: Sozialversicherungsbeiträge (Arbeitnehmer-Anteil)',
-        legalBasis: 'SGB V/VI/XI/III — monatliche Bemessung mit Beitragsbemessungsgrenzen {taxYear}',
+        legalBasis:
+          'SGB V/VI/XI/III — tatsächliche eingegebene AN-Jahressummen für alte Arbeit, sofern aktiviert; sonst Schätzung mit zeitanteiligen Beitragsbemessungsgrenzen {taxYear}',
         deductionSection: 'Beiträge'
       },
       est: {
@@ -370,7 +429,8 @@ export default {
       },
       netto: {
         title: 'Gruppe 4: Netto-Einkommen pro Person',
-        legalBasis: 'Tatsächlich verfügbares Geld nach SV-Beiträgen, Steuern und freiwilligen Spenden',
+        legalBasis:
+          'Vereinfachter wirtschaftlicher Netto-Betrag nach SV, Steuern und Spenden; steuerliche Netto-Einkünfte/Verluste können nicht zahlungswirksame Positionen enthalten',
         incomeSection: 'Zuflüsse',
         deductionSection: 'Abflüsse'
       }
@@ -379,7 +439,8 @@ export default {
       // ① Bruttolohn (mit Untergliederung)
       grossWages: {
         title: 'Bruttolohn (alte + neue Arbeit)',
-        legalBasis: '§ 19 EStG — Einkünfte aus nichtselbständiger Arbeit'
+        legalBasis:
+          '§ 19 EStG — Einkünfte aus nichtselbständiger Arbeit; neuer Teilmonatslohn als Kalendertage-Schätzung, tatsächliche Arbeitgeberabrechnung kann abweichen'
       },
       // Hinweis: ALG nicht in zvE, nur Progressionsvorbehalt
       arbeitslosengeld: {
@@ -394,7 +455,12 @@ export default {
       rentalIncomeNet: {
         title: 'Einkünfte aus Vermietung & Verpachtung',
         legalBasis:
-          '§ 21 EStG (vereinfacht netto, ohne AfA / weitere Werbungskosten). Sonstige Einkünfte (§ 22 EStG) werden ebenfalls dem Gesamtbetrag der Einkünfte zugerechnet.'
+          '§§ 2 Abs. 2, 21 EStG — vom Benutzer bereits berechnetes steuerliches Jahresergebnis nach Werbungskosten; kann positiv, 0 oder negativ sein. Die App berechnet AfA und Werbungskosten nicht selbst.'
+      },
+      otherIncomeNet: {
+        title: 'Weitere steuerliche Einkünfte / Verluste',
+        legalBasis:
+          'Vom Benutzer bereits steuerlich geklärter Jahres-Nettobetrag; positive und negative Werte werden direkt dem Gesamtbetrag der Einkünfte und vereinfachten Cashflow zugerechnet. Sonderregeln zur Verlustverrechnung werden nicht geprüft.'
       },
       singleParentRelief: {
         title: 'Entlastungsbetrag für Alleinerziehende',
@@ -415,25 +481,27 @@ export default {
       kv: {
         title: 'Krankenversicherung (KV-AN)',
         legalBasis:
-          'Beschäftigung: GKV hälftig. Nach ALG-I-Ende ohne neue Arbeit: freiwillige GKV-Selbstzahlung auf Basis letztes Monatsbrutto/Abfindung (§§ 10, 240, 243 SGB V)'
+          'Alte Arbeit: eingegebene kumulierte KV-AN-Jahressumme, sofern aktiviert; sonst min(Entgelt, zeitanteilige KV/PV-BBG) × AN-Satz. Neue Arbeit wird geschätzt. Danach ggf. freiwillige Selbstzahlung'
       },
       pv: {
         title: 'Pflegeversicherung (PV-AN)',
-        legalBasis: 'Beschäftigung: PV-AN-Satz nach Kinderstatus/Sachsen. Nach ALG-I-Ende ohne neue Arbeit: volle PV-Selbstzahlung nach Kinderstatus'
+        legalBasis:
+          'Alte Arbeit: eingegebene kumulierte PV-AN-Jahressumme, sofern aktiviert; sonst min(Entgelt, zeitanteilige KV/PV-BBG) × PV-AN-Satz. Teilmonat-BBG nach § 1 BVV aus SV-Tagen'
       },
       rv: {
         title: 'Rentenversicherung (RV-AN)',
         legalBasis:
-          'Nur Beschäftigungsmonate: min(Brutto/Monat ; {bbgRvAlvMonthly}) × {rvEmployeeRate} × Monate; keine Pflichtbeiträge nach ALG-I-Ende'
+          'Alte Arbeit: eingegebene kumulierte RV-AN-Jahressumme, sofern aktiviert; sonst min(Entgelt, zeitanteilige RV/ALV-BBG) × {rvEmployeeRate}. Teilmonat-BBG = Jahres-BBG × SV-Tage / 360'
       },
       alv: {
         title: 'Arbeitslosenversicherung (ALV-AN)',
         legalBasis:
-          'Nur Beschäftigungsmonate: min(Brutto/Monat ; {bbgRvAlvMonthly}) × {alvEmployeeRate} × Monate; keine Pflichtbeiträge nach ALG-I-Ende'
+          'Alte Arbeit: eingegebene kumulierte ALV-AN-Jahressumme, sofern aktiviert; sonst min(Entgelt, zeitanteilige RV/ALV-BBG) × {alvEmployeeRate}. Teilmonat-BBG = Jahres-BBG × SV-Tage / 360'
       },
       sozialabgabenGesamt: {
         title: 'Sozialabgaben gesamt (AN-Anteil)',
-        legalBasis: '= KV + PV + RV + ALV — keine Eigenbeiträge während ALG-I-Bezug; ggf. KV/PV-Selbstzahlung nach ALG-I-Ende'
+        legalBasis:
+          '= KV + PV + RV + ALV — keine Eigenbeiträge während ALG-I-Bezug; ggf. KV/PV-Selbstzahlung während §-158-Ruhezeit oder nach ALG-I-Ende'
       },
       // Gruppe 3 — ESt (Einzelveranlagung, per Person)
       tariffIncomeTaxWithoutKFB: {
@@ -467,8 +535,8 @@ export default {
       },
       // Gruppe 4 — Netto-Einkommen pro Person
       bruttoeinnahmen: {
-        title: 'Bruttoeinnahmen (alle Zuflüsse)',
-        legalBasis: '= Brutto-Lohn + Abfindung + ALG I + Mieteinnahmen + Kindergeld-Anteil (Hälfte)'
+        title: 'Einnahmen und steuerliche Verluste (vereinfacht)',
+        legalBasis: '= Brutto-Lohn + Abfindung + ALG I + V&V + weitere steuerliche Einkünfte/Verluste + Kindergeld-Anteil'
       },
       sozialabgabenAbfluss: {
         title: 'Sozialabgaben (AN-Anteil)',
@@ -484,7 +552,7 @@ export default {
       },
       nettoEinkommen: {
         title: 'Netto-Einkommen pro Person',
-        legalBasis: '= Zuflüsse − Abflüsse — das, was am Jahresende tatsächlich auf dem Konto verbleibt'
+        legalBasis: '= Einnahmen/Verluste − Abflüsse — vereinfachter wirtschaftlicher Jahres-Netto-Betrag; keine exakte Kontoliquidität'
       }
     },
     // 模板中固定显示的小标签 / 副行
@@ -493,35 +561,37 @@ export default {
     childUnit: { one: 'Kind', many: 'Kinder' },
     // Popover 内容：formula 数组 = 公式说明（无参数），detail 数组 = 数字代入（带 {var} 占位符）
     popover: {
+      selfPaidPhaseRuhezeit: '§ 158 Ruhezeit',
+      selfPaidPhasePostAlg: 'Nach ALG-I-Ende',
       kv: {
         formula: [
           'Krankenversicherung:',
           '',
-          'Beschäftigungsmonate: min(Brutto/Monat, KV/PV-BBG) × ({kvGeneralRate} + Zusatzbeitrag) / 2 × Monate.',
+          'Beschäftigung: min(tatsächliches Entgelt, zeitanteilige KV/PV-BBG) × ({kvGeneralRate} + Zusatzbeitrag) / 2.',
+          'Für Teilmonate gilt: zeitanteilige BBG = Jahres-BBG × tatsächliche SV-Tage / 360.',
           'ALG-I-Bezug: keine Eigenzahlung, die Beiträge trägt die Bundesagentur für Arbeit.',
-          'Nach ALG-I-Ende ohne neue Arbeit: wenn die Abfindung nach § 10 Abs. 1 S. 4 SGB V die Familienversicherung blockiert,',
-          'setzt die App eine freiwillige GKV-Selbstzahlung an:',
-          'min(letztes Monatsbrutto, KV/PV-BBG) × ({kvReducedRate} ermäßigter Satz + Zusatzbeitrag) × Monate.',
+          'Während einer §-158-Ruhezeit besteht keine BA-Pflichtversicherung; eine gleichzeitig laufende Sperrzeit ändert daran nichts.',
+          'Ruhezeit: Bei nicht eingehaltener ordentlicher Kündigungsfrist zählen letztes Monatsbrutto als Abfindungs-Lohnersatz + laufende beitragspflichtige Einnahmen.',
+          'Nach ALG-I-Ende: Das alte Brutto wird nicht erneut angesetzt. Es zählen aktuelle beitragspflichtige Einnahmen; die Abfindung begrenzt nur eine mögliche Familienversicherungs-Sperre.',
+          'Bemessungsgrundlage = min(KV/PV-BBG, max(Mindestbemessungsgrundlage, relevante Einnahmen)).',
+          'BKK firmus 2026: {kvReducedRate} ermäßigter Satz + 2,18 % Zusatzbeitrag.',
           '',
           'RV/ALV entstehen in dieser Selbstzahlerphase nicht automatisch.'
         ],
         detailWithoutSelfPay: [
           'Beschäftigung / PKV laut Eingabe = {employment}',
-          'KV-Selbstzahlung nach ALG-I-Ende = 0 €',
+          'KV-Selbstzahlung ohne BA-Pflichtversicherung = 0 €',
           '',
           '→ KV gesamt = {total}'
         ],
         detailWithSelfPay: [
           'Beschäftigung / PKV laut Eingabe = {employment}',
           '',
-          'KV-Selbstzahlung nach ALG-I-Ende:',
-          'Letztes Monatsbrutto (Eingabe/berechnet) = {gross}',
-          'KV/PV-BBG {taxYear}                         = {bbg}',
-          'Bemessungsgrundlage                    = min({gross}, {bbg}) = {base}',
-          'Monate                                 = {months}',
-          'Satz                                   = {rate}',
-          'Monatliche Selbstzahlung               = {monthlySelfPay}',
-          'Selbstzahlung gesamt                   = {monthlySelfPay} × {months} = {selfPay}',
+          'KV-Selbstzahlung ohne BA-Pflichtversicherung:',
+          '{segments}',
+          '',
+          'Beitragstage gesamt (§ 223 SGB V) = {days} (= {months} Monate à 30 Tage)',
+          'Selbstzahlung gesamt              = {selfPay}',
           '',
           '→ KV gesamt = {employment} + {selfPay} = {total}'
         ]
@@ -530,30 +600,28 @@ export default {
         formula: [
           'Pflegeversicherung:',
           '',
-          'Beschäftigungsmonate: min(Brutto/Monat, KV/PV-BBG) × PV-AN-Satz × Monate.',
+          'Beschäftigung: min(tatsächliches Entgelt, zeitanteilige KV/PV-BBG) × PV-AN-Satz.',
+          'Für Teilmonate gilt: zeitanteilige BBG = Jahres-BBG × tatsächliche SV-Tage / 360.',
           'Der PV-AN-Satz berücksichtigt Kinderlosenzuschlag, Kinderabschlag und Sachsen.',
-          'Nach ALG-I-Ende ohne neue Arbeit: volle PV-Selbstzahlung auf derselben Grundlage wie die freiwillige GKV.',
+          'Während einer §-158-Ruhezeit und gegebenenfalls nach ALG-I-Ende: volle PV-Selbstzahlung auf derselben Grundlage wie die freiwillige GKV.',
           'Für Selbstzahler gilt keine Arbeitgeber-/Sachsen-Aufteilung; maßgeblich ist der Mitgliedssatz nach Kinderstatus.',
           '',
           'RV/ALV entstehen in dieser Selbstzahlerphase nicht automatisch.'
         ],
         detailWithoutSelfPay: [
           'Beschäftigung / PKV laut Eingabe = {employment}',
-          'PV-Selbstzahlung nach ALG-I-Ende = 0 €',
+          'PV-Selbstzahlung ohne BA-Pflichtversicherung = 0 €',
           '',
           '→ PV gesamt = {total}'
         ],
         detailWithSelfPay: [
           'Beschäftigung / PKV laut Eingabe = {employment}',
           '',
-          'PV-Selbstzahlung nach ALG-I-Ende:',
-          'Letztes Monatsbrutto (Eingabe/berechnet) = {gross}',
-          'KV/PV-BBG {taxYear}                         = {bbg}',
-          'Bemessungsgrundlage                    = min({gross}, {bbg}) = {base}',
-          'Monate                                 = {months}',
-          'Satz                                   = {rate}',
-          'Monatliche Selbstzahlung               = {monthlySelfPay}',
-          'Selbstzahlung gesamt                   = {monthlySelfPay} × {months} = {selfPay}',
+          'PV-Selbstzahlung ohne BA-Pflichtversicherung:',
+          '{segments}',
+          '',
+          'Beitragstage gesamt (§ 223 SGB V) = {days} (= {months} Monate à 30 Tage)',
+          'Selbstzahlung gesamt              = {selfPay}',
           '',
           '→ PV gesamt = {employment} + {selfPay} = {total}'
         ]
@@ -564,7 +632,7 @@ export default {
           '',
           '   RV-AN: zu 100 % als Basisaltersvorsorge abzugsfähig (§ 10 Abs. 1 Nr. 2 EStG, seit 2023 voll)',
           '   KV Beschäftigung: nur {vorsorgeKvEmploymentDeductRate} ({vorsorgeKvKrankengeldAbschlag} Krankengeld-Anteil nicht abzugsfähig, § 10 Abs. 1 Nr. 3 Satz 4 EStG)',
-          '   KV-Selbstzahlung ohne Krankengeldanspruch: zu 100 % angesetzt',
+          '   KV-Selbstzahlung ohne BA-Pflichtversicherung und Krankengeldanspruch: zu 100 % angesetzt',
           '   PV: zu 100 % abzugsfähig (§ 10 Abs. 1 Nr. 3 Buchst. a EStG)',
           '   ALV-AN: NICHT als Sonderausgabe abzugsfähig (nur „sonstige Vorsorge" im Pauschbetrag)',
           '',
@@ -574,7 +642,7 @@ export default {
           'RV-AN                    = {rv}            (× 100 %)',
           'KV Beschäftigung          = {kvEmployment}',
           'KV Beschäftigung × {vorsorgeKvEmploymentDeductRate}   = {kvEmploymentDeduct}',
-          'KV-Selbstzahlung          = {kvSelfPaid}   (× 100 %)',
+          'KV-Selbstzahlung ohne BA-Schutz = {kvSelfPaid}   (× 100 %)',
           'KV-Basis gesamt           = {kvDeduct}',
           'PV                        = {pv}            (× 100 %)',
           '',
@@ -773,12 +841,13 @@ export default {
       },
       bruttoeinnahmen: {
         formula: [
-          'Bruttoeinnahmen = Brutto-Lohn + Abfindung + ALG I + Mieteinnahmen (V&V) + Kindergeld-Anteil',
+          'Bruttoeinnahmen = Brutto-Lohn + Abfindung + ALG I + Mieteinnahmen (V&V) + weitere steuerliche Einkünfte/Verluste + Kindergeld-Anteil',
           '',
           '   Brutto-Lohn       — alte + neue Tätigkeit (vor SV/Steuer)',
           '   Abfindung         — einmalig im Auszahlungsjahr (§ 34 EStG: Fünftelregelung nur steuerlich)',
           '   ALG I             — Auszahlung der Agentur für Arbeit (steuerfrei, ProgrV § 32b)',
           '   Mieteinnahmen     — V&V netto (vereinfacht)',
+          '   Weitere Einkünfte — steuerlich geklärter Nettobetrag; negativ bei bestätigtem abzugsfähigem Verlust',
           '   Kindergeld-Anteil — Hälfte je Elternteil ({kindergeldHalfMonthlyPerChild} × 12 × Kinderzahl)',
           '',
           'Hinweis: Kindergeld wird hier als Cash-Zufluss berücksichtigt — unabhängig davon,',
@@ -789,6 +858,7 @@ export default {
           'Abfindung          = {abfindung}',
           'ALG I              = {alg}',
           'Mieteinnahmen V&V  = {vuv}',
+          'Weitere Eink./Verl.= {other}',
           'Kindergeld-Anteil  = {kindergeld}',
           '',
           '→ Bruttoeinnahmen  = {sum}'
@@ -798,7 +868,9 @@ export default {
         formula: [
           'Netto-Einkommen = Bruttoeinnahmen − (Sozialabgaben + Steuer gesamt + Spenden)',
           '',
-          'Das ist der reale Geldbetrag, der pro Person am Jahresende übrig bleibt.',
+          'Dies ist ein vereinfachter wirtschaftlicher Jahres-Netto-Betrag.',
+          'Steuerliche Netto-Einkünfte oder Verluste können AfA und andere nicht zahlungswirksame Positionen enthalten;',
+          'der Wert ist deshalb nicht zwingend der reale Kontostand am Jahresende.',
           'Familien-Netto = Summe aus Benutzer + Ehepartner.'
         ],
         detail: [
@@ -807,6 +879,7 @@ export default {
           '   Abfindung        {abfindung}',
           '   ALG I            {alg}',
           '   V&V              {vuv}',
+          '   Weitere Einkünfte {other}',
           '   Kindergeld       {kindergeld}',
           '',
           'Abflüsse           = {abflusse}',

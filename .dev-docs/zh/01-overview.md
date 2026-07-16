@@ -56,7 +56,7 @@ App 对两个税年各算 **两个场景**：
 - 不生成报税单，只做预测 / 比较
 - 不支持 **KFB 非对称转让**（§ 32 Abs. 6 EStG）：固定各半；UI 里的 `childAllowance` 字段只是信息性的
 - 不建模 **月度 Lohnsteuer 预扣**，只算年度 ESt
-- **ALG I 结束后的 GKV/PV 自付**已做保守估算，但不等于 Krankenkasse Bescheid，不覆盖最低缴费基数、Bürgergeld、特殊 Familienversicherung 边界
+- **§158 Ruhezeit 与 ALG I 结束后的 GKV/PV 自付**采用 BKK firmus 2026 费率、最低核算基数和当前应计收入估算；它不等于 Krankenkasse Bescheid，也不覆盖 Bürgergeld、配偶收入审查及其他特殊情况
 - 不扣除 **PKV 失业期间 BA 补贴**（保守 -> 躺平场景的 PKV 成本略高估）
 - 不建模夫妻只有一方缴 **Kirchensteuer** 的混合情况；Familie 模式默认夫妻教会税状态相同
 - 不优化 **Riester / Rürup**

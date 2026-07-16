@@ -1,6 +1,6 @@
 # 03 - Berechnungs-Engine
 
-> **In 30 Sekunden:** `computeYear(input)` rechnet pro Steuerjahr beide Szenarien (`stayUnemployed`, `newJob`) fuer beide Personen aus. Enthalten sind Lohn/ALG/Abfindung, SV-AN inkl. GKV/PV-Selbstzahlung nach ALG-I-Ende, Vorsorgeaufwendungen, Spenden bzw. Sonderausgaben-Pauschbetrag, § 24b, §§ 32a/32b/34 EStG, KFB/Kindergeld, Soli und Kirchensteuer. Die aktiven Jahreswerte stehen in `frontend/src/tax-parameters/*.json`; `constants.ts` ist nur noch die Kompatibilitaetsschicht fuer alte Exportnamen.
+> **In 30 Sekunden:** `computeYear(input)` rechnet pro Steuerjahr beide Szenarien (`stayUnemployed`, `newJob`) fuer beide Personen aus. Enthalten sind Lohn/ALG/Abfindung, SV-AN inkl. GKV/PV-Selbstzahlung in §-158-Ruhezeit und nach ALG-I-Ende, Vorsorgeaufwendungen, Spenden bzw. Sonderausgaben-Pauschbetrag, § 24b, §§ 32a/32b/34 EStG, KFB/Kindergeld, Soli und Kirchensteuer. Die aktiven Jahreswerte stehen in `frontend/src/tax-parameters/*.json`; `constants.ts` ist nur noch die Kompatibilitaetsschicht fuer alte Exportnamen.
 
 ## Quick-Navigation
 
@@ -64,19 +64,20 @@ Ein Jahr wird nach Monaten in Beschaeftigung, ALG I, neue Arbeit und ggf. Selbst
 
 | Phase                | Zeitraum                                                                                                           | Geld / Wirkung                        |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| Alter Job            | `[Jahresanfang ... unemploymentDate)`                                                                              | `monthlyGrossOldJob x Monate`         |
-| ALG I                | `[algStartDate ... min(algEnd, newJobStart, Jahresende))`                                                          | `monthlyUnemploymentBenefit x Monate` |
-| Neuer Job            | `[newJobStartDate ... Jahresende)`                                                                                 | `monthlyGrossNewJob x Monate`         |
-| GKV/PV-Selbstzahlung | `[max(unemploymentDate, ALG-Ende, Abfindung-FolgeMonat) ... min(newJobStart, Abfindung-Deckungsende, Jahresende))` | KV/PV-Selbstzahlung, keine RV/ALV     |
+| Alter Job            | `[Jahresanfang ... unemploymentDate)`                                                                              | eingegebene Brutto-Gesamtsumme; SV nach tatsächlichen SV-Tagen |
+| ALG I                | `[algStartDate ... min(algEnd, newJobStart, Jahresende))`                                                          | Tagessatz × Leistungstage              |
+| Neuer Job            | `[newJobStartDate ... Jahresende)`                                                                                 | volle Monate + kalendertäglicher erster Teilmonat |
+| GKV/PV-Selbstzahlung | §-158-Ruhezeit sowie ggf. Zeit nach ALG-I-Ende bis neue Arbeit/Familienversicherung | KV/PV-Selbstzahlung, keine RV/ALV |
 
 Spezialfaelle:
 
-- **Sperrzeit / Ruhezeit (§§ 158/159 SGB III):** Adapter setzt `algStartDate > unemploymentDate`; zwischen `unemploymentDate` und `algStartDate` gibt es kein ALG.
-- **Sperrzeit kuerzt `unemploymentBenefitDuration`** um die gleichen Monate; Ruhezeit verschiebt nur den Beginn.
+- **Zahlungsbeginn:** `algStartDate` kommt direkt aus dem BA-Bescheid. Sperrzeit/Ruhezeit werden nicht nochmals addiert.
+- **Sperrzeit / Ruhezeit (§§ 158/159 SGB III):** Beide UI-Eingaben verwenden je einen Range-DatePicker und duerfen sich ueberschneiden. Sperrzeit kuerzt `unemploymentBenefitDurationDays`; Ruhezeit nicht.
+- **Ruhezeit und GKV/PV:** Waehrend einer eingegebenen §-158-Ruhezeit besteht keine BA-Pflichtversicherung. Der Zeitraum wird deshalb als vereinfachte Selbstzahlerphase modelliert; eine gleichzeitige Sperrzeit aendert das nicht.
 - **ALG-I-Anspruchsdauer (§ 147 SGB III):** Adapter leitet sie aus Alter und `alvInsuranceMonthsLast5Years` ab. Die Versicherungsmonate muessen nicht durchgehend sein.
-- **Kein ALV-Beitrag / keine ALV-Pflicht:** `monthlyUnemploymentBenefit = 0` und `unemploymentBenefitDuration = 0` (siehe `isAlvSubject`, § 142 SGB III).
+- **Kein ALV-Beitrag / keine ALV-Pflicht:** `dailyUnemploymentBenefit = 0` und `unemploymentBenefitDurationDays = 0` (siehe `isAlvSubject`, § 142 SGB III).
 - **Abfindung** zaehlt nur in das Jahr, in dem `severancePaymentDate.getFullYear() === year`.
-- **Letztes Monatsbrutto vor Arbeitslosigkeit:** Wenn das UI-Feld 0 ist, nutzt der Adapter `oldEmployerIncomeCurrentYear / gearbeitete Monate`. Beispiel: arbeitslos ab 01.08.2026 -> Jan-Jul = 7 Monate.
+- **Letztes Monatsbrutto vor Arbeitslosigkeit:** Wenn das UI-Feld 0 ist, nutzt der Adapter `oldEmployerIncomeCurrentYear / äquivalente SV-Monate`. Beispiel: arbeitslos ab 08.08.2026 -> 217 SV-Tage / 30.
 - **Datumsspeicherung:** UI speichert reine lokale `YYYY-MM-DD`-Daten, damit `2026-08-01` nicht per UTC in den Vortag kippt.
 
 `spouse.personKey === 'spouse'` -> keine Abfindung, kein neuer Job, ALG aktuell nicht ueber UI modelliert.
@@ -113,27 +114,37 @@ PV-AN wird mit `calcPvRateAn(stamm)` berechnet:
 
 Die App kennt nur das Alter, nicht Geburtsmonat/Kind-Geburtsmonat; daher ist die PV monatsgenau vereinfacht.
 
-### GKV/PV-Selbstzahlung nach ALG-I-Ende
+### GKV/PV-Selbstzahlung ohne BA-Pflichtversicherung
 
-Wenn der User nach Ende von ALG I weiter arbeitslos ist und eine Abfindung die beitragsfreie Familienversicherung nach § 10 Abs. 1 S. 4 SGB V blockiert, erzeugt `calcPersonIncome()` ein `selfPaidHealthInsuranceSegment`.
+`calcPersonIncome()` erzeugt `selfPaidHealthInsuranceSegment` fuer:
 
-Monate:
+- die eingegebene §-158-Ruhezeit, in der keine BA-Pflichtversicherung besteht;
+- die Zeit nach ALG-I-Ende, wenn keine Familienversicherung moeglich ist oder Abfindung/laufende Einnahmen sie blockieren.
+
+Die Beitragsbasis wird phasengetrennt ermittelt:
 
 ```text
-AbfindungDeckungsmonate = ceil(Abfindung / letztes Monatsbrutto)
-Start = max(unemploymentDate, ALG-Ende, Monat nach Abfindungszahlung)
-Ende = min(newJobStart, Deckungsende, Jahresende)
+Laufende Einnahmen = max(0, V&V-Anteil / 12) + weitere beitragspflichtige Einnahmen / Monat
+
+Ruhezeit bei nicht eingehaltener Kündigungsfrist:
+  relevante Einnahmen = letztes Monatsbrutto + laufende Einnahmen
+
+Nach ALG-I-Ende:
+  relevante Einnahmen = laufende Einnahmen
+  (das alte Monatsbrutto wird nicht erneut angesetzt)
 ```
 
 Beitrag:
 
 ```text
-Bemessungsgrundlage = min(letztes Monatsbrutto, BBG_KV/PV)
-KV-Selbstzahlung = Bemessungsgrundlage x (14,0 % ermaessigter Satz + Zusatzbeitrag) x Monate
-PV-Selbstzahlung = Bemessungsgrundlage x PV-Mitgliedssatz x Monate
+Bemessungsgrundlage = min(BBG_KV/PV, max(Mindestbemessungsgrundlage, relevante Einnahmen))
+KV-Selbstzahlung = Bemessungsgrundlage x (14,0 % + BKK-firmus-Zusatzbeitrag 2,18 %) x Beitragstage / 30
+PV-Selbstzahlung = Bemessungsgrundlage x PV-Mitgliedssatz x Beitragstage / 30
 ```
 
-Fuer diese Selbstzahlerphase entstehen **keine** automatischen RV-/ALV-Pflichtbeitraege. In den Popovers werden letztes Monatsbrutto, BBG, Bemessungsgrundlage, Monatsbetrag und `Monatsbetrag x Monate = Gesamt` angezeigt.
+2026 gelten 1.318,33 EUR Mindestbemessungsgrundlage und 5.812,50 EUR KV/PV-BBG. Die Abfindung bestimmt nach ALG-I-Ende nur noch die vereinfachte Dauer einer moeglichen Familienversicherungs-Sperre (`Abfindung / letztes Tagesentgelt`). Bei Single/PKV-Ehepartner oder laufenden Einnahmen oberhalb der allgemeinen Familienversicherungsgrenze laeuft die Selbstzahlerphase bis zum neuen Job bzw. Jahresende weiter.
+
+Nach § 223 SGB V zaehlt ein voller Monat als 30 Beitragstage, ein Teilmonat mit den tatsaechlichen Kalendertagen. Der Zeitraum endet am Tag des Beginns einer neuen Arbeit. Fuer diese Selbstzahlerphase entstehen **keine** automatischen RV-/ALV-Pflichtbeitraege.
 
 ### PKV-Pfad (`kvKind === 'pkv'`)
 
@@ -149,7 +160,7 @@ RV-Basis = min(RV-AN, VORSORGE_BASIS_HOECHSTBETRAG_2026)
 GKV:
   Vorsorge = RV-Basis
             + KV-Beschaeftigung x 96 %
-            + KV-Selbstzahlung nach ALG-I-Ende x 100 %
+            + KV-Selbstzahlung ohne BA-Pflichtversicherung x 100 %
             + PV x 100 %
 
 PKV:
@@ -157,7 +168,7 @@ PKV:
 ```
 
 - Der 4-%-Abschlag gilt fuer GKV-Beitraege mit Krankengeldanspruch (§ 10 Abs. 1 Nr. 3 Satz 4 EStG).
-- Die GKV-Selbstzahlung nach ALG-I-Ende nutzt den ermaessigten Satz ohne Krankengeldanspruch und wird deshalb zu 100 % angesetzt.
+- Die GKV-Selbstzahlung ohne BA-Pflichtversicherung nutzt den ermaessigten Satz ohne Krankengeldanspruch und wird deshalb zu 100 % angesetzt.
 - ALV ist nicht als Sonderausgabe abziehbar.
 
 ## Schritt 4: Spenden und Sonderausgaben-Pauschbetrag
@@ -326,7 +337,7 @@ Auch Kirchensteuer nutzt die §-51a-Basis: ESt mit KFB, ohne Kindergeld-Hinzurec
 1. Keine asymmetrische KFB-/BEA-Uebertragung.
 2. Single mit Kindern bildet § 24b ab, aber nicht alle Trennungs-/Uebertragungsfaelle.
 3. PKV-BA-Zuschuss waehrend ALG-I-Bezug wird nicht abgezogen.
-4. GKV/PV-Selbstzahlung nach ALG-I-Ende wird geschaetzt; Krankenkassen-Bescheid, Mindestbemessung, Buergergeld und Sonderfaelle bleiben ausserhalb.
+4. GKV/PV-Selbstzahlung nutzt ein BKK-firmus-2026-Modell inkl. Mindestbemessung; Krankenkassen-Bescheid, Ehegatteneinkommenspruefung, Minijob-Sondergrenze, Buergergeld und Sonderfaelle bleiben ausserhalb.
 5. Keine monatliche Lohnsteuer-Vorabberechnung, nur Jahres-ESt.
 6. Kirchensteuer-Kappung, besonderes Kirchgeld und gemischte Kirchensteuer-Ehen sind nicht modelliert.
 7. Midijob/Minijob, Kapitalertraege, Riester/Ruerup und detaillierte V&V-Werbungskosten/AfA sind nicht modelliert.

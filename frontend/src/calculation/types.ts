@@ -36,27 +36,46 @@ export interface PersonIncomeData {
   personKey: 'user' | 'spouse';
   /** 旧工作每月毛工资（截至失业前） */
   monthlyGrossOldJob: number;
-  /** 失业前最后一个月毛工资；用于 ALG-I 结束后 Entlassungsentschaedigung 导致的 GKV/PV 自付估算。 */
+  /**
+   * 旧工作的实际年度毛工资：
+   * - user：失业年度从 1 月 1 日至失业前一天；
+   * - spouse：App 对每个模型年度采用的年度毛工资。
+   */
+  oldJobGrossAnnual?: number;
+  /** 与 oldJobGrossAnnual 对应的 SV-Tage；完整月 30 天，部分月按实际日历天数。 */
+  oldJobSvDaysAnnual?: number;
+  /** 可选：工资单中的实际年度累计 Arbeitnehmeranteile，仅覆盖旧工作段的估算。 */
+  actualOldJobEmployeeContributions?: EmployeeSocialInsuranceContributions;
+  /** 失业前最后一个月毛工资；仅在 § 158-Ruhezeit 的 Abfindungs-Zuordnung 中使用。 */
   lastMonthlyGrossBeforeUnemployment: number;
+  /** Arbeitgeberseitige ordentliche Kündigungsfrist eingehalten；true => kein Abfindungs-Lohnersatz in der GKV-Basis. */
+  ordinaryEmployerNoticePeriodObserved: boolean;
+  /** Weitere laufende beitragspflichtige Einnahmen für freiwillige GKV/PV pro Monat. */
+  otherContributoryHealthInsuranceIncomeMonthly: number;
+  /** Ob eine beitragsfreie Familienversicherung über einen gesetzlich versicherten Ehepartner grundsätzlich möglich ist. */
+  potentialFamilyInsurance: boolean;
   /** 是否经历失业 */
   unemployed: boolean;
   /** 失业开始日期（含此日）- 旧工作在此日结束 */
   unemploymentDate: Date | null;
   /**
-   * ALG I 起付日期（= unemploymentDate + Sperrzeit + Ruhezeit, § 158/159 SGB III）。
+   * BA-Bescheid 中的首个 ALG-I 给付日。Sperrzeit/Ruhezeit 已由 BA 体现在该日期中。
    * Wenn null -> fallback auf unemploymentDate。Während [unemploymentDate, algStartDate)
    * besteht keine Beschäftigung und KEIN ALG-Anspruch（Cash-Loch）。
    */
   algStartDate?: Date | null;
-  /** ALG I 月额 */
-  monthlyUnemploymentBenefit: number;
-  /** ALG I 最长持续月数（§ 147 SGB III，ggf. um Sperrzeit-Monate gekürzt） */
-  unemploymentBenefitDuration: number;
+  /** § 158 SGB III Ruhezeit laut BA-Bescheid；首尾日期均计入。 */
+  benefitSuspensionStartDate?: Date | null;
+  benefitSuspensionEndDate?: Date | null;
+  /** ALG I 日额（Leistungssatz / Tag）；完整日历月的月额 = 日额 × 30。 */
+  dailyUnemploymentBenefit: number;
+  /** ALG I 剩余领取天数（§§ 147, 148, 339 SGB III；法定月按 30 天折算）。 */
+  unemploymentBenefitDurationDays: number;
   /** Abfindung 总额（一次性） */
   severance: number;
   /** 年度租金收入（V&V，vereinfacht netto） */
   rentalIncome: number;
-  /** Sonstige Einkünfte / Jahr（§ 22 EStG, vereinfacht netto in totalIncome） */
+  /** Weitere bereits steuerlich ermittelte Einkünfte / Verluste pro Jahr（vereinfachter Netto- und Cashflow-Wert） */
   otherIncome?: number;
   /** 年度捐款（教会等） */
   annualDonation: number;
@@ -98,27 +117,44 @@ export interface IncomeBreakdown {
   rentalIncome: number;
   /** Abfindung - getrennt nach § 34 EStG（Fünftelregelung） */
   severance: number;
-  /** SV-Bemessungssegmente：每段含 monatliches Brutto + Anzahl Monate */
+  /** SV-Bemessungssegmente：每段含实际毛额和该段适用的分项 BBG。 */
   svSegments: SvSegment[];
   /** ALG-I 结束后继续失业且 Abfindung 仍阻断 Familienversicherung 时，自付 GKV/PV 的估算段。 */
   selfPaidHealthInsuranceSegments: SelfPaidHealthInsuranceSegment[];
 }
 
-/** SV-Beitragssegment：一段连续月份内的固定月毛 */
+/** SV-Beitragssegment：完整月可合并；部分月单独保存实际毛额和按 SV-Tage 折算的 BBG。 */
 export interface SvSegment {
   kind: 'oldJob' | 'newJob';
-  monthlyGross: number;
-  months: number;
+  gross: number;
+  kvPvAssessmentLimit: number;
+  rvAlvAssessmentLimit: number;
+  /** 完整月数，仅用于解释；部分月为 0。 */
+  fullMonths: number;
+  /** 部分月实际 SV-Tage；完整月合并段为 fullMonths × 30。 */
+  svDays: number;
+  /** 仅旧工作可用：实际年度累计 Arbeitnehmeranteile，优先于费率估算。 */
+  actualEmployeeContributions?: EmployeeSocialInsuranceContributions;
 }
 
-/** Freiwillige GKV/PV-Selbstzahlung nach ALG-I-Ende wegen Entlassungsentschaedigung. */
+/** 工资单 / Lohnsteuerbescheinigung 中的累计 Arbeitnehmeranteile。 */
+export interface EmployeeSocialInsuranceContributions {
+  kv: number;
+  pv: number;
+  rv: number;
+  alv: number;
+}
+
+/** Freiwillige GKV/PV-Selbstzahlung in einer Zeit ohne BA-Pflichtversicherung. */
 export interface SelfPaidHealthInsuranceSegment {
-  kind: 'postAlgUnemployed';
-  /** Letztes Monatsbrutto vor Arbeitslosigkeit vor BBG-Kappung. */
-  monthlyGrossBeforeCap: number;
-  /** Beitragspflichtige Monatsbasis nach KV/PV-BBG-Kappung. */
+  kind: 'uninsuredUnemployed';
+  phase: 'ruhezeit' | 'postAlg';
+  /** Laufende Einnahmen plus ggf. Abfindungs-Lohnersatz vor Mindestbasis und BBG. */
+  monthlyIncomeBeforeLimits: number;
+  /** Beitragspflichtige Monatsbasis nach Mindestbemessung und KV/PV-BBG-Kappung. */
   monthlyAssessment: number;
-  months: number;
+  /** Beitragstage nach § 223 SGB V；voller Monat = 30 Tage, Teilmonat = Kalendertage. */
+  contributionDays: number;
 }
 
 /** 单年单人单场景的 SV-AN-Anteile */
@@ -131,11 +167,9 @@ export interface SvBreakdown {
   pvEmployment: number;
   rvEmployment: number;
   alvEmployment: number;
-  kvSelfPaidAfterAlg: number;
-  pvSelfPaidAfterAlg: number;
-  selfPaidHealthInsuranceMonths: number;
-  selfPaidHealthInsuranceMonthlyGross: number;
-  selfPaidHealthInsuranceMonthlyBase: number;
+  kvSelfPaidUnemployed: number;
+  pvSelfPaidUnemployed: number;
+  selfPaidHealthInsuranceDays: number;
 }
 
 /** 单年单人单场景的完整中间结果（直到 zvE） */
@@ -151,6 +185,8 @@ export interface PersonYearResult {
   /** ALG I nach Abzug des nicht verbrauchten Arbeitnehmer-Pauschbetrags (§ 32b Abs. 2 EStG). */
   unemploymentBenefitForProgression: number;
   rentalIncomeNet: number; // = rentalIncome
+  /** Weitere bereits steuerlich ermittelte Einkünfte / Verluste; zugleich als vereinfachter Cashflow verwendet. */
+  otherIncomeNet: number;
   /** Entlastungsbetrag fuer Alleinerziehende (§ 24b EStG), falls in der Eingabe bestaetigt. */
   singleParentRelief: number;
   totalIncome: number; // = employmentIncome + rentalIncomeNet + otherIncome - singleParentRelief
@@ -163,6 +199,20 @@ export interface PersonYearResult {
   donationDeduction: number;
   specialExpenses: number; // = pensionExpenseDeduction + generalSpecialExpensesDeduction
   zvEwithoutKFB: number; // = totalIncome - specialExpenses
+}
+
+/** Vereinfachte wirtschaftliche Jahreswerte für Netto-Ansichten und Diagramm. */
+export interface PersonCashflowBreakdown {
+  brutto: number;
+  abfindung: number;
+  alg: number;
+  vuv: number;
+  other: number;
+  kindergeld: number;
+  sv: number;
+  steuer: number;
+  spenden: number;
+  netto: number;
 }
 
 /** 单人单年单场景的 ESt-Ergebnis（Einzelveranlagung § 26a EStG） */

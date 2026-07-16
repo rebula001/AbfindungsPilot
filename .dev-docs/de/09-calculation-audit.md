@@ -89,23 +89,28 @@ Wenn das verbleibende zu versteuernde Einkommen ohne Abfindung negativ ist, die 
 5 * ESt((ordinary zvE + Abfindung) / 5)
 ```
 
-### GKV/PV-Selbstzahlung nach ALG I
+### GKV/PV-Selbstzahlung ohne BA-Pflichtversicherung
 
-Für hohe Abfindungen kann § 10 SGB V die Familienversicherung nach ALG-I-Ende blockieren. Die App schätzt deshalb eine freiwillige GKV/PV-Selbstzahlung für Monate, in denen alle Bedingungen gleichzeitig erfüllt sind:
+Die App trennt zwei Situationen:
 
-- ALG I ist beendet,
-- keine neue Beschäftigung im Szenario,
-- Abfindung blockiert rechnerisch noch die Familienversicherung,
-- die Person ist gesetzlich versichert.
+- **§-158-Ruhezeit:** Nur wenn die ordentliche Kündigungsfrist nicht eingehalten wurde, wird der Abfindungs-Lohnersatz über das letzte Monatsbrutto in die Beitragsbasis einbezogen.
+- **Nach ALG-I-Ende:** Das alte Monatsbrutto wird nicht erneut angesetzt. Maßgeblich sind aktuelle beitragspflichtige Einnahmen; die Abfindung bestimmt nur noch vereinfacht, wie lange eine grundsätzlich mögliche Familienversicherung blockiert sein kann.
 
-Die Bemessungsgrundlage ist `min(letztes Monatsbrutto, KV/PV-BBG)`. Falls kein letztes Monatsbrutto eingegeben wurde, wird es aus dem alten Jahresbrutto und den vollständig gearbeiteten Monaten bis zur Arbeitslosigkeit abgeleitet. Die Anzeige zeigt deshalb getrennt:
+Positive V&V-Einkünfte des Nutzers werden anteilig pro Monat berücksichtigt. Weitere GKV-relevante Einnahmen können separat eingegeben werden. Negative V&V-Einkünfte mindern andere GKV-Einnahmen in diesem vereinfachten Modell nicht.
 
-- letztes Monatsbrutto oder abgeleiteten Durchschnitt,
-- Beitragsbemessungsgrenze,
-- tatsächliche Bemessungsgrundlage,
-- monatliche Selbstzahlung mal Anzahl der betroffenen Monate.
+```text
+Bemessungsgrundlage =
+  min(KV/PV-BBG, max(Mindestbemessungsgrundlage, relevante Monatseinnahmen))
+```
 
-In dieser Selbstzahlerphase entstehen nicht automatisch Renten- oder Arbeitslosenversicherungsbeiträge.
+Die Monatswerte verwenden die BKK-firmus-Beitragstabelle 2026:
+
+- KV: 14,0 % ermäßigter Satz + 2,18 % Zusatzbeitrag;
+- PV: voller Mitgliedssatz nach Alter und Kinderstatus;
+- Mindestbemessungsgrundlage: 1.318,33 EUR;
+- KV/PV-BBG: 5.812,50 EUR.
+
+Berechnet wird nach Beitragstagen: voller Monat = 30 Tage, Teilmonat = tatsächliche Kalendertage. In diesen Selbstzahlerphasen entstehen nicht automatisch Renten- oder Arbeitslosenversicherungsbeiträge.
 
 ## Verbleibende Grenzen
 
@@ -113,7 +118,7 @@ In dieser Selbstzahlerphase entstehen nicht automatisch Renten- oder Arbeitslose
 - Besonderes Kirchgeld, Kirchensteuer-Kappung und gemischte Ehepartner-Kirchensteuer werden nicht modelliert.
 - PKV in ALG-I-Zeiten inklusive Bundesagentur-Zuschuss bleibt vereinfacht.
 - Bürgergeld, Midijob/Minijob, Kapitalerträge, Riester/Rürup, Vermietung und Verpachtung mit Detailkosten/AfA sind außerhalb.
-- Die GKV/PV-Selbstzahlung nach ALG I ist eine konservative Schätzung, kein Krankenkassenbescheid. Mindestbemessung, weitere Einnahmen und individuelle Krankenkassenprüfung können abweichen.
+- Die GKV/PV-Selbstzahlung ist trotz Mindestbemessung und laufender Einnahmen eine Schätzung, kein Krankenkassenbescheid. Ehegatteneinkommen, Minijob-Sondergrenze, Bürgergeld, hauptberufliche Selbstständigkeit und individuelle Krankenkassenprüfung bleiben außerhalb.
 - Steuerklasse/Faktor beeinflusst im Modell nicht die Jahres-Einkommensteuer. Das ist für eine Jahresveranlagung plausibel, aber nicht für Lohnabrechnung.
 
 ## Empfohlene nächste Absicherungen

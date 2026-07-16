@@ -89,23 +89,28 @@ PV-AN 计算现在考虑：
 5 * ESt((ordinary zvE + Abfindung) / 5)
 ```
 
-### ALG-I 结束后的 GKV/PV 自缴
+### 没有 BA 强制医保期间的 GKV/PV 自缴
 
-高额 Abfindung 可能根据 § 10 SGB V 阻断 ALG-I 结束后的配偶 Familienversicherung。因此 App 会在以下条件同时成立时估算 freiwillige GKV/PV 自缴：
+App 将两种情况分开：
 
-- ALG I 已结束；
-- 当前场景中还没有新工作；
-- Abfindung 推导出的阻断期仍未结束；
-- 用户是 gesetzlich versichert。
+- **§158 Ruhezeit：**只有未遵守正常 Kündigungsfrist 时，Abfindung 的工资补偿部分才通过失业前最后月工资进入缴费基数。
+- **ALG I 结束后：**不会重新使用旧工作的最后月工资。此时只看当前医保应计收入；Abfindung 只用于辅助确定原本可能使用的 Familienversicherung 被阻止多久。
 
-Bemessungsgrundlage 为 `min(失业前最后月毛工资, KV/PV-BBG)`。如果用户没有输入最后月工资，App 会用旧工作当年总收入和失业前完整工作的月份数推导平均月工资。界面说明会分别显示：
+用户本人的正数 V&V 会按份额折算为月额加入；还可单独输入其他医保应计收入。负数 V&V 在当前简化模型中不会抵减其他医保收入。
 
-- 用户输入或推导出的最后月毛工资；
-- Beitragsbemessungsgrenze；
-- 实际 Bemessungsgrundlage；
-- 每月自缴金额乘以受影响月份数。
+```text
+Bemessungsgrundlage =
+  min(KV/PV-BBG, max(最低核算基数, 当月医保应计收入))
+```
 
-这个自缴阶段不会自动产生 Rentenversicherung 或 Arbeitslosenversicherung 缴费。
+月额采用 BKK firmus 2026 费率：
+
+- KV：14.0% 优惠费率 + 2.18% Zusatzbeitrag；
+- PV：根据年龄和子女状态采用成员全额费率；
+- 最低核算基数：1,318.33 欧元；
+- KV/PV-BBG：5,812.50 欧元。
+
+缴费按天计算：完整月按 30 天，部分月按实际日历日。这些自缴阶段不会自动产生 Rentenversicherung 或 Arbeitslosenversicherung 缴费。
 
 ## 仍保留的范围限制
 
@@ -113,7 +118,7 @@ Bemessungsgrundlage 为 `min(失业前最后月毛工资, KV/PV-BBG)`。如果�
 - Besonderes Kirchgeld、Kirchensteuer Kappung、夫妻只有一方缴 Kirchensteuer 没有建模。
 - PKV 在 ALG-I 期间的 Bundesagentur Zuschuss 仍简化处理。
 - Bürgergeld、Midijob/Minijob、Kapitalerträge、Riester/Rürup、Vermietung und Verpachtung 的详细成本/AfA 不在范围内。
-- ALG-I 后的 GKV/PV 自缴是保守估算，不是 Krankenkasse Bescheid。最低 Bemessungsgrundlage、其他收入和 Krankenkasse 个案审核可能造成差异。
+- GKV/PV 自缴即使已经加入最低基数和当前收入，仍只是估算，不是 Krankenkasse Bescheid；配偶收入、Minijob 特殊界限、Bürgergeld、hauptberufliche Selbstständigkeit 和 Krankenkasse 个案审核仍不覆盖。
 - Steuerklasse/Faktor 不影响当前年度 Einkommensteuer 计算。这对年度核税合理，但不适合模拟工资单预扣。
 
 ## 建议的后续保障

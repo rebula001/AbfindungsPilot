@@ -100,6 +100,8 @@ export function buildTaxParameterI18nParams(params: TaxParameters = CURRENT_TAX_
     singleParentBase: euro(children.singleParentBase),
     singleParentAdditionalChild: euro(children.singleParentAdditionalChild),
     bbgKvPvMonthly: euroCent(socialInsurance.bbgKvPvMonthly),
+    minimumVoluntaryKvAssessmentMonthly: euroCent(socialInsurance.minimumVoluntaryKvAssessmentMonthly),
+    familyInsuranceIncomeLimitMonthly: euroCent(socialInsurance.familyInsuranceIncomeLimitMonthly),
     bbgRvAlvMonthly: euroCent(socialInsurance.bbgRvAlvMonthly),
     bbgKvPvYearly: euro(socialInsurance.bbgKvPvMonthly * 12),
     bbgRvAlvYearly: euro(socialInsurance.bbgRvAlvMonthly * 12),

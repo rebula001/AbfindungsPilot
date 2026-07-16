@@ -30,6 +30,8 @@ export interface ChildrenParameters {
 
 export interface SocialInsuranceParameters {
   bbgKvPvMonthly: number;
+  minimumVoluntaryKvAssessmentMonthly: number;
+  familyInsuranceIncomeLimitMonthly: number;
   bbgRvAlvMonthly: number;
   jaegYearly: number;
   kvGeneralRate: number;
